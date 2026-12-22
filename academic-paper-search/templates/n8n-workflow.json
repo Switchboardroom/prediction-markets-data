@@ -1,0 +1,618 @@
+{
+  "name": "Research paper alerts: new Crossref and OpenAlex papers by topic to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Research paper alerts: new Crossref and OpenAlex papers by topic to Google Sheets and Slack\n### How it works\nThis workflow runs every morning and asks the Apify actor moneyroom-data/academic-paper-search for papers matching your topic. By default it searches \"retrieval augmented generation\" on Crossref, from 2026 on, sorted newest first, and returns up to 50 papers. Change this in the Settings node. It compares results with the Papers tab, saves every match (matched on paperKey, the lowercase DOI, or the record link when a paper has no DOI), and posts only papers that weren't there yet to Slack, newest first.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get papers from Apify\" node.\n2. Make a Google Sheet with a tab named Papers and this header row: firstSeen, paperKey, publicationDate, title, firstAuthor, authors, year, venue, publisher, type, doi, citationCount, isOpenAccess, openAccessUrl, source, abstract, url. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to match your topic.\n5. Run it once by hand. Later runs only post papers that weren't in the sheet yet.\n\n### Good to know\nKeep one source per workflow, because the same paper can have a DOI in Crossref and a different record link in OpenAlex. Reference entries and datasets are skipped. Some papers carry a future issue date, so sorting by date alone can put them first.\n\nCost: about $0.005 per run plus $0.001 per paper. 50 papers daily is about $1.65 a month, inside the $5 monthly free usage.",
+        "width": 560,
+        "height": 1080
+      },
+      "id": "fb9badae-f69d-58d4-b459-06401bedfa18",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet the topic, database, year range, sort order, type, open access only and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "7fe1a769-0871-5e61-a7bc-10f4c95489a9",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get papers\nRuns the Apify actor and waits for one clean row per paper.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "c2709347-f3d5-5c04-9298-51b07a879ea9",
+      "name": "Section: get papers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Papers tab and marks papers whose paperKey isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "14d58051-8644-5cf5-9965-00fe7614e6b0",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new papers.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "2064eeb9-317a-5111-bd0a-80a0ed7b7f3b",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "da9d9195-73a7-5e21-ba6a-e4d0da286a61",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0e379623-893f-52fe-8702-3913a4e3fae4",
+              "name": "query",
+              "value": "retrieval augmented generation",
+              "type": "string"
+            },
+            {
+              "id": "950d2da3-78bf-5af3-9965-c640c42d8e80",
+              "name": "source",
+              "value": "crossref",
+              "type": "string"
+            },
+            {
+              "id": "70e55c5b-7583-5940-806b-3057126615b6",
+              "name": "fromYear",
+              "value": 2026,
+              "type": "number"
+            },
+            {
+              "id": "8e8cb5bf-639f-5773-86d7-822f6e7d07af",
+              "name": "toYear",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "d1ea3272-a259-51ca-9371-d41ce50d0c7b",
+              "name": "sortBy",
+              "value": "newest",
+              "type": "string"
+            },
+            {
+              "id": "ffb98188-d5d1-54e1-88e0-b7180c26fe24",
+              "name": "workType",
+              "value": "any",
+              "type": "string"
+            },
+            {
+              "id": "c7150dfd-6167-598f-a5a4-2f1af93e20e2",
+              "name": "openAccessOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "9ef2cf4b-1364-582e-877c-02470691f7a4",
+              "name": "maxPapers",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "14f2c3d8-9a55-5869-8d3e-40378267c59c",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cad226ea-3f9d-5cff-9e4e-e07f7b1561af",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~academic-paper-search/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: String($json.query || '').trim(), source: ['crossref', 'openalex'].includes(String($json.source || '').trim().toLowerCase()) ? String($json.source).trim().toLowerCase() : 'crossref', fromYear: Number($json.fromYear) || 0, toYear: Number($json.toYear) || 0, sortBy: ['relevance', 'citations', 'newest'].includes(String($json.sortBy || '').trim().toLowerCase()) ? String($json.sortBy).trim().toLowerCase() : 'newest', workType: String($json.workType || 'any').trim() || 'any', openAccessOnly: $json.openAccessOnly === true || String($json.openAccessOnly).toLowerCase() === 'true', maxItems: Number($json.maxPapers) || 50 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "33d853fc-cb43-509d-880a-77dbbaeb7c31",
+      "name": "Get papers from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Papers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "ef4d58d7-2eb0-58fe-b767-ca322921319f",
+      "name": "Read saved papers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's papers and mark the ones whose paperKey isn't in the Papers tab yet.\n// paperKey is the lowercase DOI. Some OpenAlex rows (often arXiv preprints) have no DOI, so they use the record link.\n// Saved rows are matched on paperKey, and also on DOI, link and title, so a paper saved earlier under another key isn't posted twice.\nconst normDoi = (d) => String(d || '').trim().toLowerCase().replace(/^https?:\\/\\/(dx\\.)?doi\\.org\\//, '');\nconst normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]/g, '');\nconst savedRows = $('Read saved papers').all().map(i => i.json);\nconst saved = new Set();\nfor (const s of savedRows) {\n  if (s.paperKey) saved.add(String(s.paperKey).trim().toLowerCase());\n  if (normDoi(s.doi)) saved.add(normDoi(s.doi));\n  if (s.url) saved.add(String(s.url).trim().toLowerCase());\n  if (normTitle(s.title)) saved.add('t:' + normTitle(s.title));\n}\nconst papers = $('Get papers from Apify').all().map(i => i.json).filter(r => r.title || r.doi || r.url);\nconst SKIP = new Set(['reference-entry', 'dataset', 'peer-review', 'component', 'paratext']);\nconst decode = (s) => String(s ?? '')\n  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '\"').replace(/&#0?39;|&apos;/g, \"'\").replace(/&amp;/g, '&')\n  .replace(/<[^>]+>/g, ' ');\nconst cleanText = (s) => decode(decode(s)).replace(/\\s+/g, ' ').trim();\nconst list = (v) => Array.isArray(v) ? v.filter(Boolean).join(', ') : (v ?? '');\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst key = (r) => normDoi(r.doi) || String(r.url || '').trim().toLowerCase();\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of papers) {\n  const k = key(r);\n  if (!k || seen.has(k)) continue;\n  if (SKIP.has(r.type)) continue; // reference entries, datasets and similar records, not papers\n  const t = normTitle(cleanText(r.title));\n  if (t && seen.has('t:' + t)) continue; // same title under a second DOI\n  seen.add(k);\n  if (t) seen.add('t:' + t);\n  const already = saved.has(k) || (r.url && saved.has(String(r.url).trim().toLowerCase())) || (t && saved.has('t:' + t));\n  out.push({ json: {\n    firstSeen: today,\n    paperKey: k,\n    publicationDate: txt(r.publicationDate),\n    title: cleanText(r.title),\n    firstAuthor: cleanText(r.firstAuthor),\n    authors: cleanText(list(r.authors)),\n    year: (r.year === null || r.year === undefined) ? '' : r.year,\n    venue: cleanText(r.venue),\n    publisher: cleanText(r.publisher),\n    type: txt(r.type),\n    doi: normDoi(r.doi),\n    citationCount: (r.citationCount === null || r.citationCount === undefined) ? '' : r.citationCount,\n    isOpenAccess: (r.isOpenAccess === null || r.isOpenAccess === undefined) ? '' : String(r.isOpenAccess),\n    openAccessUrl: txt(r.openAccessUrl),\n    source: txt(r.source),\n    abstract: cleanText(r.abstract),\n    url: txt(r.url),\n    isNew: !already,\n  } });\n}\nout.sort((a, b) => String(b.json.publicationDate).localeCompare(String(a.json.publicationDate)));\nreturn out;"
+      },
+      "id": "0a8d6c55-6f64-5470-ac8a-e50b2bcc01c6",
+      "name": "Mark new papers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Papers",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "paperKey": "={{ $json.paperKey }}",
+            "publicationDate": "={{ $json.publicationDate }}",
+            "title": "={{ $json.title }}",
+            "firstAuthor": "={{ $json.firstAuthor }}",
+            "authors": "={{ $json.authors }}",
+            "year": "={{ $json.year }}",
+            "venue": "={{ $json.venue }}",
+            "publisher": "={{ $json.publisher }}",
+            "type": "={{ $json.type }}",
+            "doi": "={{ $json.doi }}",
+            "citationCount": "={{ $json.citationCount }}",
+            "isOpenAccess": "={{ $json.isOpenAccess }}",
+            "openAccessUrl": "={{ $json.openAccessUrl }}",
+            "source": "={{ $json.source }}",
+            "abstract": "={{ $json.abstract }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "paperKey"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "paperKey",
+              "displayName": "paperKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publicationDate",
+              "displayName": "publicationDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "firstAuthor",
+              "displayName": "firstAuthor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "authors",
+              "displayName": "authors",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "year",
+              "displayName": "year",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "venue",
+              "displayName": "venue",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "publisher",
+              "displayName": "publisher",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "type",
+              "displayName": "type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "doi",
+              "displayName": "doi",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "citationCount",
+              "displayName": "citationCount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "isOpenAccess",
+              "displayName": "isOpenAccess",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "openAccessUrl",
+              "displayName": "openAccessUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "abstract",
+              "displayName": "abstract",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "87384d95-30be-5d81-b24c-f69baeda7dab",
+      "name": "Save papers to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the papers that are new since the last run, newest first.\nconst rows = $('Mark new papers').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const title = esc(r.title || 'title not listed');\n  const link = r.doi ? 'https://doi.org/' + r.doi : r.url;\n  const head = link ? '*<' + link + '|' + title + '>*' : '*' + title + '*';\n  const bits = [];\n  if (r.firstAuthor) bits.push(esc(r.firstAuthor) + (String(r.authors).includes(',') ? ' et al.' : ''));\n  bits.push(esc(r.venue || r.publisher || 'venue not listed'));\n  if (r.type) bits.push(r.type);\n  if (r.publicationDate) bits.push('published ' + r.publicationDate);\n  if (r.citationCount !== '' && r.citationCount !== undefined) bits.push(r.citationCount + ' citation' + (Number(r.citationCount) === 1 ? '' : 's'));\n  return '- ' + head + '\\n  ' + bits.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Papers tab.' : '';\nreturn [{ json: { text: rows.length + ' new research paper' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "ec8a0585-4deb-5e29-93c0-2efd8947dd36",
+      "name": "Write the new-papers alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "dd113b33-f1c0-5b0e-93f4-69c0debb5c9d",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "78a358c6-eeff-5ab0-966c-36c7707b4c38",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get papers from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get papers from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved papers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved papers": {
+      "main": [
+        [
+          {
+            "node": "Mark new papers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new papers": {
+      "main": [
+        [
+          {
+            "node": "Save papers to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save papers to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-papers alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-papers alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4d48dc32-9516-5548-af88-715eabcce2fc",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

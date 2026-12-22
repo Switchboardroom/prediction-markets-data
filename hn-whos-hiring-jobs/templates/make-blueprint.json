@@ -1,0 +1,184 @@
+{
+  "name": "Hacker News Who is hiring watcher: remote jobs by keyword to Google Sheets and Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~hn-whos-hiring-jobs/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "240"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "1"
+          }
+        ],
+        "body": "{\"threadType\":\"hiring\",\"monthsBack\":1,\"keywords\":[\"rust\",\"python\"],\"keywordMode\":\"any\",\"remoteOnly\":true,\"maxItems\":100}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.url}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION"
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+          "1": "{{2.threadMonth}}",
+          "2": "{{formatDate(2.postedAt; \"YYYY-MM-DD\")}}",
+          "3": "{{2.company}}",
+          "4": "{{join(2.roles; \", \")}}",
+          "5": "{{join(2.locations; \"; \")}}",
+          "6": "{{2.remote}}",
+          "7": "{{join(2.employmentType; \", \")}}",
+          "8": "{{2.salaryText}}",
+          "9": "{{2.salaryMin}}",
+          "10": "{{2.salaryMax}}",
+          "11": "{{2.salaryCurrency}}",
+          "12": "{{2.salaryPeriod}}",
+          "13": "{{2.visaSponsorship}}",
+          "14": "{{join(2.technologies; \", \")}}",
+          "15": "{{join(2.emails; \", \")}}",
+          "16": "{{2.headline}}",
+          "17": "{{2.id}}",
+          "18": "{{2.url}}"
+        },
+        "sheetId": "Jobs",
+        "spreadsheetId": "/YOUR_SPREADSHEET_ID",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New job post only (not in the data store yet)",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "datastore:AddRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.url}}",
+        "data": {
+          "seenAt": "{{now}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "slack:CreateMessage",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+      },
+      "mapper": {
+        "channelWType": "manualy",
+        "channel": "#YOUR_CHANNEL",
+        "text": "New HN Who is hiring post: *{{ifempty(2.company; \"company not parsed\")}}*\n{{ifempty(join(2.roles; \", \"); \"role not parsed\")}} | {{ifempty(join(2.locations; \"; \"); \"location not parsed\")}}\nRemote: {{if(2.remote = true; \"yes\"; if(2.remote = false; \"no\"; \"not stated\"))}} | Salary: {{ifempty(2.salaryText; \"not listed\")}} | {{ifempty(join(2.employmentType; \", \"); \"type not listed\")}}\nTech: {{ifempty(join(2.technologies; \", \"); \"none detected\")}} | Posted {{formatDate(2.postedAt; \"YYYY-MM-DD\")}} in the {{2.threadMonth}} thread\n{{2.url}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

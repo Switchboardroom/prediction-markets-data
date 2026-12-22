@@ -1,0 +1,87 @@
+[
+  {
+    "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+    "authors": [
+      "Anirudh Gannarapu"
+    ],
+    "firstAuthor": "Anirudh Gannarapu",
+    "year": 2026,
+    "publicationDate": "2026-12-19",
+    "venue": "Mathematics for Applications",
+    "publisher": "Global Edge Printers and Publishers",
+    "type": "journal-article",
+    "doi": "10.66838/ma.276",
+    "doiUrl": "https://doi.org/10.66838/ma.276",
+    "citationCount": 0,
+    "referencesCount": 0,
+    "isOpenAccess": null,
+    "openAccessUrl": "https://mathsapplication.com/submissions/index.php/ma/article/download/276/154",
+    "abstract": "Knowledge-intensive natural language processing (NLP) tasks require systems to answer questions, explain facts, verify claims, summarize specialist material, and generate responses that depend on information beyond the immediate input. Large language models (LLMs) provide fluent ...",
+    "subjects": [],
+    "issn": [
+      "1805-3629",
+      "1805-3610"
+    ],
+    "volume": "15",
+    "issue": "2s",
+    "pages": "540-563",
+    "language": null,
+    "source": "crossref",
+    "url": "https://doi.org/10.66838/ma.276"
+  },
+  {
+    "title": "Deterministic Ontology Guidance with Retrieval Augmented Generation Lowers Token Cost of Natural Language Querying over Enterprise Databases",
+    "authors": [
+      "Mrinmoy Nag"
+    ],
+    "firstAuthor": "Mrinmoy Nag",
+    "year": 2026,
+    "publicationDate": "2026-12-18",
+    "venue": null,
+    "publisher": "Springer Science and Business Media LLC",
+    "type": "posted-content",
+    "doi": "10.21203/rs.3.rs-11960773/v1",
+    "doiUrl": "https://doi.org/10.21203/rs.3.rs-11960773/v1",
+    "citationCount": 0,
+    "referencesCount": 6,
+    "isOpenAccess": null,
+    "openAccessUrl": null,
+    "abstract": "Enterprise question answering over structured databases requires answers that are fresh, Realtime, accurate, semantically correct, secure, and explainable. Large language model database agents often select the wrong tables, hallucinate column names, and trigger broad scans that ...",
+    "subjects": [],
+    "issn": [],
+    "volume": null,
+    "issue": null,
+    "pages": null,
+    "language": null,
+    "source": "crossref",
+    "url": "https://doi.org/10.21203/rs.3.rs-11960773/v1"
+  },
+  {
+    "title": "SPAR-RAG: A Retrieval-Augmented Generation System with Semantic-Preserving Chunking and Adaptive Retrieval",
+    "authors": [
+      "Weizhong Liu",
+      "Ning Luo"
+    ],
+    "firstAuthor": "Weizhong Liu",
+    "year": 2026,
+    "publicationDate": "2026-12-10",
+    "venue": null,
+    "publisher": "Springer Science and Business Media LLC",
+    "type": "posted-content",
+    "doi": "10.21203/rs.3.rs-10788834/v1",
+    "doiUrl": "https://doi.org/10.21203/rs.3.rs-10788834/v1",
+    "citationCount": 0,
+    "referencesCount": 0,
+    "isOpenAccess": null,
+    "openAccessUrl": null,
+    "abstract": "Long and complex documents in knowledge-intensive domains pose significant challenges for retrieval-augmented generation (RAG). General-purpose RAG frameworks often suffer from semantic fragmentation during text segmentation and fail to adapt retrieval strategies to ...",
+    "subjects": [],
+    "issn": [],
+    "volume": null,
+    "issue": null,
+    "pages": null,
+    "language": null,
+    "source": "crossref",
+    "url": "https://doi.org/10.21203/rs.3.rs-10788834/v1"
+  }
+]

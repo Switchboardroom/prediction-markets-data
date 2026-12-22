@@ -1,0 +1,632 @@
+{
+  "name": "Hacker News Who is hiring watcher: remote jobs by keyword to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Hacker News Who is hiring watcher: remote jobs by keyword to Google Sheets and Slack\n### How it works\nThis workflow runs every day and asks the Apify actor moneyroom-data/hn-whos-hiring-jobs for posts in the current month's \"Ask HN: Who is hiring?\" thread. By default it keeps remote posts that mention rust or python, up to 100 posts per run. Change the filters in the Settings node. It saves every match to the Jobs tab (matched on url, which holds the post's unique comment ID), skips closed posts and posts from people looking for work, and posts only new jobs to Slack.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get HN job posts from Apify\" node.\n2. Make a Google Sheet with a tab named Jobs and this header row: firstSeen, threadMonth, postedAt, company, roles, locations, remote, employmentType, salaryText, salaryMin, salaryMax, salaryCurrency, salaryPeriod, visaSponsorship, technologies, emails, headline, id, url. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to change keywords, remote only, location, salary or months.\n5. Run it once by hand. Later runs only post jobs that weren't in the sheet yet.\n\n### Good to know\nKeywords match parts of words, so \"go\" also matches \"good\". Keep maxItems high enough for all matches, because the actor stops after that many posts. A new thread starts on the 1st of each month.\n\nCost: about $0.005 per run plus $0.004 per post saved. A daily run that saves 40 posts is about $4.95 a month, inside the $5 monthly free usage. Larger pulls fit better weekly.",
+        "width": 560,
+        "height": 1040
+      },
+      "id": "84735721-8b02-5f03-aa02-7f29cb3cc3ad",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet keywords, keyword mode, remote only, location text, minimum salary, months back and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "ac872e88-2501-5799-8114-2ec0281a8951",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get HN job posts\nRuns the Apify actor and waits for one clean row per top-level post.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "747a7722-aab5-562e-84b9-ac3ac1d67340",
+      "name": "Section: get jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Jobs tab and marks posts whose HN link isn't saved yet. Skips closed and seeker posts.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "2e4d178a-6aa1-55d2-a735-aa9e24d42600",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new jobs.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "b3b7d06e-59f6-5ea4-a96c-6492a07e8312",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "45b53c7b-cf1f-5bf6-9be4-0b631fff405a",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3177f816-a729-53f8-a4b5-51e0c154cc3b",
+              "name": "keywords",
+              "value": "rust, python",
+              "type": "string"
+            },
+            {
+              "id": "f0f7cbe3-7c71-5649-81f8-b0c187172dbe",
+              "name": "keywordMode",
+              "value": "any",
+              "type": "string"
+            },
+            {
+              "id": "4af46e50-2cac-517f-bd86-8e26e1e26736",
+              "name": "remoteOnly",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "ceb19b22-ad96-5bbd-85a3-481ecc0669d4",
+              "name": "locationContains",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "172ae702-3640-5d9d-9388-4fb57c869daa",
+              "name": "minSalary",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "084fda50-3107-5e9e-acbf-5def7562b13a",
+              "name": "monthsBack",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "bc60cf5d-aafd-5e78-ae41-ac32f6d4aef3",
+              "name": "maxPosts",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "b9e3e4d7-4a8e-5c8d-a6ec-1a55e37f3edf",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "89654452-c1a4-5823-bc7f-7602854d8292",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~hn-whos-hiring-jobs/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ threadType: 'hiring', monthsBack: Number($json.monthsBack) || 1, keywords: String($json.keywords || '').split(',').map(s => s.trim()).filter(Boolean), keywordMode: String($json.keywordMode || 'any').toLowerCase() === 'all' ? 'all' : 'any', remoteOnly: String($json.remoteOnly).toLowerCase() === 'true', locationContains: String($json.locationContains || ''), minSalary: Number($json.minSalary) || 0, maxItems: Number($json.maxPosts) || 100 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "1db42cb7-53bb-5504-bbab-1c051d48de42",
+      "name": "Get HN job posts from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a3726550-bfb8-5dd8-9f2b-49a08d0603e2",
+      "name": "Read saved jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's HN job posts and mark the ones whose post link isn't in the Jobs tab yet.\n// url is https://news.ycombinator.com/item?id=<comment id>, and every post has its own comment id.\nconst saved = new Set(\n  $('Read saved jobs').all().map(i => String(i.json.url || '').trim()).filter(Boolean)\n);\nconst posts = $('Get HN job posts from Apify').all().map(i => i.json).filter(r => r.url || r.id);\nconst clip = (s, n) => s.length > n ? s.slice(0, n - 3).trimEnd() + '...' : s;\n// Some posts have no paragraph break after the header, so a role or location can swallow the body. Keep the first line and trim long parts.\nconst parts = (v, sep) => Array.isArray(v) ? v.filter(Boolean).map(x => clip(String(x).split('\\n')[0].replace(/\\s+/g, ' ').trim(), 120)).filter(Boolean).join(sep) : txt(v);\nconst list = (v) => parts(v, ', ');\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst tri = (v) => v === true ? 'yes' : (v === false ? 'no' : '');\nconst key = (r) => String(r.url || (r.id ? 'https://news.ycombinator.com/item?id=' + r.id : '')).trim();\nconst today = new Date().toISOString().slice(0, 10);\n\n// Posts that aren't job openings: people looking for work post in the \"Location: / Remote:\" format,\n// and some companies edit their post to say applications are closed.\nconst isSeeker = (r) => /^\\s*location\\s*:/i.test(r.text || r.headline || '') || /^\\s*seeking work\\b/i.test(r.headline || '');\nconst isClosed = (r) => /^\\W*(closed|applications closed)\\b|no longer accepting (new )?applications/i.test(String(r.text || r.headline || '').slice(0, 200));\n\nconst seen = new Set();\nconst out = [];\nfor (const r of posts) {\n  const k = key(r);\n  if (!k || seen.has(k)) continue;\n  if (isSeeker(r) || isClosed(r)) continue;\n  seen.add(k);\n  out.push({ json: {\n    firstSeen: today,\n    threadMonth: txt(r.threadMonth),\n    postedAt: txt(r.postedAt).slice(0, 10),\n    company: txt(r.company),\n    roles: list(r.roles),\n    locations: parts(r.locations, '; '),\n    remote: tri(r.remote),\n    employmentType: list(r.employmentType),\n    salaryText: txt(r.salaryText),\n    salaryMin: (r.salaryMin === null || r.salaryMin === undefined) ? '' : r.salaryMin,\n    salaryMax: (r.salaryMax === null || r.salaryMax === undefined) ? '' : r.salaryMax,\n    salaryCurrency: txt(r.salaryCurrency),\n    salaryPeriod: txt(r.salaryPeriod),\n    visaSponsorship: tri(r.visaSponsorship),\n    technologies: list(r.technologies),\n    emails: list(r.emails),\n    headline: txt(r.headline).replace(/\\s+/g, ' ').trim(),\n    id: txt(r.id),\n    url: k,\n    _key: k,\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => String(b.json.postedAt).localeCompare(String(a.json.postedAt)));\nreturn out;"
+      },
+      "id": "1cde3ab5-cd73-5f68-beef-ab066348d278",
+      "name": "Mark new jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "threadMonth": "={{ $json.threadMonth }}",
+            "postedAt": "={{ $json.postedAt }}",
+            "company": "={{ $json.company }}",
+            "roles": "={{ $json.roles }}",
+            "locations": "={{ $json.locations }}",
+            "remote": "={{ $json.remote }}",
+            "employmentType": "={{ $json.employmentType }}",
+            "salaryText": "={{ $json.salaryText }}",
+            "salaryMin": "={{ $json.salaryMin }}",
+            "salaryMax": "={{ $json.salaryMax }}",
+            "salaryCurrency": "={{ $json.salaryCurrency }}",
+            "salaryPeriod": "={{ $json.salaryPeriod }}",
+            "visaSponsorship": "={{ $json.visaSponsorship }}",
+            "technologies": "={{ $json.technologies }}",
+            "emails": "={{ $json.emails }}",
+            "headline": "={{ $json.headline }}",
+            "id": "={{ $json.id }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "threadMonth",
+              "displayName": "threadMonth",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postedAt",
+              "displayName": "postedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "roles",
+              "displayName": "roles",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "locations",
+              "displayName": "locations",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "remote",
+              "displayName": "remote",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employmentType",
+              "displayName": "employmentType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryText",
+              "displayName": "salaryText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryMin",
+              "displayName": "salaryMin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryMax",
+              "displayName": "salaryMax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryCurrency",
+              "displayName": "salaryCurrency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryPeriod",
+              "displayName": "salaryPeriod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "visaSponsorship",
+              "displayName": "visaSponsorship",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "technologies",
+              "displayName": "technologies",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "emails",
+              "displayName": "emails",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "headline",
+              "displayName": "headline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "id",
+              "displayName": "id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "b3ac71ee-64ab-52f7-a918-224af656865d",
+      "name": "Save jobs to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the job posts that are new since the last run, newest first.\nconst rows = $('Mark new jobs').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = r.company || 'company not parsed';\n  const head = r.url ? '*<' + r.url + '|' + who + '>*' : '*' + who + '*';\n  const bits = [r.roles || 'role not parsed', r.locations || 'location not parsed'];\n  const extra = [];\n  if (r.remote) extra.push('remote: ' + r.remote);\n  if (r.salaryText) extra.push(r.salaryText + (r.salaryPeriod && r.salaryPeriod !== 'year' ? ' per ' + r.salaryPeriod : ''));\n  if (r.employmentType) extra.push(r.employmentType);\n  if (r.visaSponsorship === 'yes') extra.push('visa sponsorship');\n  if (r.technologies) extra.push(r.technologies);\n  return '- ' + head + '\\n  ' + bits.join(' | ') + (extra.length ? '\\n  ' + extra.join(' | ') : '');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Jobs tab.' : '';\nreturn [{ json: { text: rows.length + ' new Hacker News job post' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "2933d060-0a64-5b87-bbfa-74866d5a828c",
+      "name": "Write the new-jobs alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "7084374f-4ddf-57f7-b357-695fcf70de00",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "a0fcf2a2-4e3a-5da0-b471-4addc16c6b74",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get HN job posts from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get HN job posts from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved jobs": {
+      "main": [
+        [
+          {
+            "node": "Mark new jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new jobs": {
+      "main": [
+        [
+          {
+            "node": "Save jobs to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save jobs to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-jobs alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-jobs alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bc159fba-e815-576b-a210-e9658b2b492b",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

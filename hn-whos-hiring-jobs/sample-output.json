@@ -1,0 +1,126 @@
+[
+  {
+    "id": 50716612,
+    "url": "https://news.ycombinator.com/item?id=50716612",
+    "threadId": 50716606,
+    "threadTitle": "Ask HN: Who is hiring? (December 2026)",
+    "threadMonth": "2026-12",
+    "postedAt": "2026-12-01T16:02:00.000Z",
+    "author": "aradulescu",
+    "company": "Tasig",
+    "companyStage": null,
+    "companyUrl": null,
+    "headline": "Tasig | Founding engineer, as an owner | REMOTE (US; East Coast time preferred) | Starting when our first funding closes, likely 2027",
+    "roles": [
+      "Founding engineer, as an owner"
+    ],
+    "locations": [
+      "REMOTE (US; East Coast time preferred)"
+    ],
+    "remote": true,
+    "hybrid": false,
+    "onsite": false,
+    "employmentType": [],
+    "salaryText": null,
+    "salaryMin": null,
+    "salaryMax": null,
+    "salaryCurrency": null,
+    "salaryPeriod": null,
+    "visaSponsorship": false,
+    "technologies": [
+      "AI"
+    ],
+    "links": [
+      "https://tasig.ai"
+    ],
+    "emails": [],
+    "text": "Tasig | Founding engineer, as an owner | REMOTE (US; East Coast time preferred) | Starting when our first funding closes, likely 2027\n\nAI agent launching in small-business financing. One founder (me), a working proof of concept, pre-revenue and pre-funding. I'm looking for two engineers to build it with me as owners: cash pay below market, the gap driving your ownership, under a formula-based ownership model. Not ...",
+    "replyCount": 1
+  },
+  {
+    "id": 50716634,
+    "url": "https://news.ycombinator.com/item?id=50716634",
+    "threadId": 50716606,
+    "threadTitle": "Ask HN: Who is hiring? (December 2026)",
+    "threadMonth": "2026-12",
+    "postedAt": "2026-12-01T16:02:49.000Z",
+    "author": "shepherd-eng",
+    "company": "Shepherd",
+    "companyStage": "Series B",
+    "companyUrl": null,
+    "headline": "Shepherd (Series B) | ONSITE | San Francisco, CA & New York City, NY",
+    "roles": [],
+    "locations": [
+      "ONSITE",
+      "San Francisco, CA & New York City, NY"
+    ],
+    "remote": false,
+    "hybrid": false,
+    "onsite": true,
+    "employmentType": [],
+    "salaryText": null,
+    "salaryMin": null,
+    "salaryMax": null,
+    "salaryCurrency": null,
+    "salaryPeriod": null,
+    "visaSponsorship": null,
+    "technologies": [
+      "TypeScript",
+      "Node.js",
+      "React",
+      "Next.js",
+      "GraphQL",
+      "PostgreSQL",
+      "Redis",
+      "AI"
+    ],
+    "links": [
+      "https://shepherdinsurance.com/careers",
+      "https://shepherdinsurance.com/blog"
+    ],
+    "emails": [],
+    "text": "Shepherd (Series B) | ONSITE | San Francisco, CA & New York City, NY\n\nAt Shepherd, we're pursuing the most ambitious technical vision in commercial insurance: fully autonomous underwriting. Shepherd is an AI-native commercial insurance platform transforming how high-hazard industries get covered. ...",
+    "replyCount": 0
+  },
+  {
+    "id": 50716636,
+    "url": "https://news.ycombinator.com/item?id=50716636",
+    "threadId": 50716606,
+    "threadTitle": "Ask HN: Who is hiring? (December 2026)",
+    "threadMonth": "2026-12",
+    "postedAt": "2026-12-01T16:02:53.000Z",
+    "author": "offscript",
+    "company": "We The Flywheel",
+    "companyStage": null,
+    "companyUrl": null,
+    "headline": "We The Flywheel | Agentic QA Engineer | REMOTE (worldwide) | Contract, hourly, 10-20 h/week",
+    "roles": [
+      "Agentic QA Engineer"
+    ],
+    "locations": [
+      "REMOTE (worldwide)"
+    ],
+    "remote": true,
+    "hybrid": false,
+    "onsite": false,
+    "employmentType": [
+      "contract"
+    ],
+    "salaryText": null,
+    "salaryMin": null,
+    "salaryMax": null,
+    "salaryCurrency": null,
+    "salaryPeriod": null,
+    "visaSponsorship": null,
+    "technologies": [
+      "AI"
+    ],
+    "links": [
+      "https://wetheflywheel.com/en/careers/agentic-qa-engineer/?utm_source=hackernews&utm_medium=whoishiring&utm_campaign=hn-2026-12",
+      "https://wetheflywheel.com/en/careers/?utm_source=hackernews&utm_medium=whoishiring&utm_campaign=hn-2026-12"
+    ],
+    "emails": [],
+    "text": "We The Flywheel | Agentic QA Engineer | REMOTE (worldwide) | Contract, hourly, 10-20 h/week\n\nWe run a portfolio of 500+ sites and products, built and maintained with a team of AI agents. We need someone to check that what the agents ship actually works and feels right. ...",
+    "replyCount": 1
+  }
+]
