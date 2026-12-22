@@ -1,0 +1,100 @@
+[
+  {
+    "domain": "example.com",
+    "tld": "com",
+    "registered": true,
+    "likelyAvailable": false,
+    "registrar": "RESERVED-Internet Assigned Numbers Authority",
+    "registrarIanaId": "376",
+    "createdDate": "1995-08-14T04:00:00Z",
+    "updatedDate": "2026-08-14T08:01:43Z",
+    "expiresDate": "2027-08-13T04:00:00Z",
+    "ageDays": 11452,
+    "ageYears": 31.4,
+    "daysUntilExpiry": 234,
+    "statuses": [
+      "client delete prohibited",
+      "client transfer prohibited",
+      "client update prohibited"
+    ],
+    "nameservers": [
+      "elliott.ns.cloudflare.com",
+      "hera.ns.cloudflare.com"
+    ],
+    "dnssec": true,
+    "registrantOrganization": null,
+    "registrantCountry": null,
+    "abuseEmail": null,
+    "abusePhone": null,
+    "rdapServer": "https://rdap.verisign.com/com/v1/",
+    "registrarRdapUrl": null
+  },
+  {
+    "domain": "iana.org",
+    "tld": "org",
+    "registered": true,
+    "likelyAvailable": false,
+    "registrar": "CSC Corporate Domains, Inc.",
+    "registrarIanaId": "299",
+    "createdDate": "1995-06-05T04:00:00.772Z",
+    "updatedDate": "2026-12-12T16:00:59.645Z",
+    "expiresDate": "2027-12-08T17:00:53Z",
+    "ageDays": 11522,
+    "ageYears": 31.5,
+    "daysUntilExpiry": 351,
+    "statuses": [
+      "server delete prohibited",
+      "server transfer prohibited",
+      "server update prohibited"
+    ],
+    "nameservers": [
+      "ns.icann.org",
+      "a.iana-servers.net",
+      "b.iana-servers.net",
+      "c.iana-servers.net"
+    ],
+    "dnssec": true,
+    "registrantOrganization": "IETF IPMC",
+    "registrantCountry": "US",
+    "abuseEmail": "[email masked]",
+    "abusePhone": "[phone masked]",
+    "rdapServer": "https://rdap.publicinterestregistry.org/rdap/",
+    "registrarRdapUrl": "https://rdap.cscglobal.com/dbs/rdap-api/v1/domain/iana.org"
+  },
+  {
+    "domain": "github.com",
+    "tld": "com",
+    "registered": true,
+    "likelyAvailable": false,
+    "registrar": "MarkMonitor Inc.",
+    "registrarIanaId": "292",
+    "createdDate": "2007-10-09T18:20:50Z",
+    "updatedDate": "2026-09-07T09:22:52Z",
+    "expiresDate": "2028-10-09T18:20:50Z",
+    "ageDays": 7013,
+    "ageYears": 19.2,
+    "daysUntilExpiry": 657,
+    "statuses": [
+      "client delete prohibited",
+      "client transfer prohibited",
+      "client update prohibited"
+    ],
+    "nameservers": [
+      "dns1.p08.nsone.net",
+      "dns2.p08.nsone.net",
+      "dns3.p08.nsone.net",
+      "dns4.p08.nsone.net",
+      "ns-1283.awsdns-32.org",
+      "ns-1707.awsdns-21.co.uk",
+      "ns-421.awsdns-52.com",
+      "ns-520.awsdns-01.net"
+    ],
+    "dnssec": false,
+    "registrantOrganization": null,
+    "registrantCountry": "US",
+    "abuseEmail": null,
+    "abusePhone": "[phone masked]",
+    "rdapServer": "https://rdap.verisign.com/com/v1/",
+    "registrarRdapUrl": "https://rdap.markmonitor.com/rdap/domain/GITHUB.COM"
+  }
+]

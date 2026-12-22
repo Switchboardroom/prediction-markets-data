@@ -1,0 +1,639 @@
+{
+  "name": "Domain expiry watcher: WHOIS/RDAP checks to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Domain expiry watcher: WHOIS/RDAP checks to Google Sheets and Slack\n### How it works\nOnce a week this workflow reads the domains you watch from the Watchlist tab of a Google Sheet, or uses the starter list in Settings if that tab is empty. It sends them to the Apify actor moneyroom-data/domain-whois-rdap-lookup, which looks each domain up through RDAP, the official replacement for WHOIS. Results are saved to the Checks tab, and each domain is compared with last week's saved result. Slack gets one message listing domains that expire within your warning window (30 days by default), domains whose status codes changed, domains no longer registered, and domains to check by hand.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Look up domains on Apify\" node.\n2. Make a Google Sheet with a tab named Watchlist and one header: domain. Put one domain per row.\n3. Add a tab named Checks with this header row: domain, registered, registrar, createdDate, expiresDate, daysUntilExpiry, ageYears, statuses, nameservers, dnssec, registrantCountry, error, checkedAt.\n4. Paste the sheet ID into the three Google Sheets nodes. Connect Google Sheets and Slack, then pick your channel.\n5. Edit the Settings node: warning window, starter list, registrar check, domain limit.\n6. Run it once by hand. Later runs also alert when a status changes.\n\n### Customization\nRun it daily, or swap Slack for email.\n\nCost: about $0.005 per run plus $0.0015 per domain. 100 domains cost about $0.155 per run.",
+        "width": 560,
+        "height": 900
+      },
+      "id": "5e455ce5-acc8-5428-bd91-0e4947911b17",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet the warning window, starter domain list and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "37837c9a-9de3-5a79-85b8-83a12a36d255",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Read your domains\nReads the Watchlist tab, or falls back to the starter list.",
+        "width": 460,
+        "height": 200,
+        "color": 7
+      },
+      "id": "d886e9f3-1430-5145-83c4-d352606e9fa4",
+      "name": "Section: domains",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Look up domains\nRuns the Apify actor and waits for one row per domain.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "d15f57f7-e9d4-5e93-b810-350c974c108b",
+      "name": "Section: lookup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1420,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Compare with last check\nReads the Checks tab and flags expiry, status changes and problems.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "df22ae3f-fe1d-54e1-9275-0f9746c07b3c",
+      "name": "Section: compare",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1780,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 5. Save and tell Slack\nUpdates the Checks tab, then posts one summary to Slack.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "c71ae9f0-bda1-565d-b2c7-ba6658d6d650",
+      "name": "Section: save",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2280,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "1fe18945-361c-560a-a811-21b2c92831d9",
+      "name": "Every Monday at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "dfb96c78-0f72-511b-936b-3f3a702d0d12",
+              "name": "warnDays",
+              "value": 30,
+              "type": "number"
+            },
+            {
+              "id": "fd19c15f-fcb2-565d-9b8c-260b1545cee1",
+              "name": "domains",
+              "value": "example.com, iana.org, github.com",
+              "type": "string"
+            },
+            {
+              "id": "cff1dc55-15d1-5f39-9ce6-cbbc4144a565",
+              "name": "checkRegistrar",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "7a3964b1-d113-51f3-b825-4569b90d3d1a",
+              "name": "maxDomains",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "bf5bad65-c6c3-55ff-bc39-459c261dd5ce",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b5a18c21-078f-501e-99a0-b2cd3052b7e3",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Watchlist",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "7ffb51de-e1ca-5d02-ba55-953120268c82",
+      "name": "Read domain list",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Use the domains in the Watchlist tab, or the starter list in Settings if that tab is empty.\nconst settings = $('Settings').first().json;\nconst fromSheet = $input.all().map(i => String(i.json.domain || '').trim()).filter(Boolean);\nconst fromSettings = String(settings.domains || '').split(/[\\s,;]+/).map(s => s.trim()).filter(Boolean);\nconst domains = [...new Set((fromSheet.length ? fromSheet : fromSettings).map(d => d.toLowerCase()))];\nif (!domains.length) throw new Error('Add at least one domain to the Watchlist tab or to the domains setting.');\nreturn [{ json: { domains, checkRegistrar: Boolean(settings.checkRegistrar), maxDomains: Number(settings.maxDomains) } }];"
+      },
+      "id": "cbc01018-3607-5e84-913e-db6764f927c7",
+      "name": "Build domain list",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~domain-whois-rdap-lookup/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "1"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ domains: $json.domains, checkRegistrar: $json.checkRegistrar, concurrency: 4, maxItems: $json.maxDomains }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "58cebb1d-d9e2-5597-b2f4-b080899004a4",
+      "name": "Look up domains on Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1540,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Checks",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "03de899d-b6cc-55dd-95a2-632c5b9f673d",
+      "name": "Read saved checks",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        1760,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare this week's lookups with the results saved in the Checks tab.\nconst settings = $('Settings').first().json;\nconst warnDays = Number(settings.warnDays ?? 30);\nconst saved = new Map();\nfor (const i of $('Read saved checks').all()) {\n  const d = String(i.json.domain || '').trim().toLowerCase();\n  if (d) saved.set(d, i.json);\n}\nconst results = $('Look up domains on Apify').all().map(i => i.json).filter(r => r.domain);\nconst list = (v) => Array.isArray(v) ? v.join(', ') : (v ?? '');\nconst sortedStatuses = (v) => (Array.isArray(v) ? [...v] : String(v || '').split(',')).map(s => String(s).trim()).filter(Boolean).sort().join(', ');\nconst toBool = (v) => v === true || String(v).toLowerCase() === 'true';\nconst today = new Date().toISOString().slice(0, 10);\nconst out = [];\nconst seen = new Set();\nfor (const r of results) {\n  const domain = String(r.domain).toLowerCase();\n  if (seen.has(domain)) continue;\n  seen.add(domain);\n  const prev = saved.get(domain);\n  const statuses = list(r.statuses);\n  const days = (r.daysUntilExpiry === null || r.daysUntilExpiry === undefined || r.daysUntilExpiry === '') ? null : Number(r.daysUntilExpiry);\n  const reasons = [];\n  if (r.error) {\n    if (!prev || !prev.error) reasons.push('check by hand: ' + r.error);\n  } else if (r.registered === false) {\n    if (!prev) reasons.push('not registered (maybe available)');\n    else if (toBool(prev.registered)) reasons.push('no longer registered at the registry');\n  } else if (r.registered === true) {\n    if (days !== null && days <= warnDays) reasons.push(days < 0 ? `expired ${-days} days ago` : `expires in ${days} days`);\n    if (prev && !prev.error && sortedStatuses(prev.statuses) !== sortedStatuses(r.statuses)) {\n      reasons.push(`status changed: ${list(prev.statuses) || 'none'} -> ${statuses || 'none'}`);\n    }\n    if (prev && prev.registered !== '' && prev.registered !== undefined && prev.registered !== null && !toBool(prev.registered)) {\n      reasons.push('registered again');\n    }\n  }\n  out.push({ json: {\n    domain,\n    registered: r.registered ?? '',\n    registrar: r.registrar || '',\n    createdDate: r.createdDate || '',\n    expiresDate: r.expiresDate || '',\n    daysUntilExpiry: days ?? '',\n    ageYears: r.ageYears ?? '',\n    statuses,\n    nameservers: list(r.nameservers),\n    dnssec: r.dnssec ?? '',\n    registrantCountry: r.registrantCountry || '',\n    error: r.error || '',\n    checkedAt: today,\n    alert: reasons.length > 0,\n    reasons: reasons.join('; '),\n  } });\n}\nreturn out;"
+      },
+      "id": "cc52a961-b4aa-5dc6-a536-93ce1a215d15",
+      "name": "Compare with last check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Checks",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "domain": "={{ $json.domain }}",
+            "registered": "={{ $json.registered }}",
+            "registrar": "={{ $json.registrar }}",
+            "createdDate": "={{ $json.createdDate }}",
+            "expiresDate": "={{ $json.expiresDate }}",
+            "daysUntilExpiry": "={{ $json.daysUntilExpiry }}",
+            "ageYears": "={{ $json.ageYears }}",
+            "statuses": "={{ $json.statuses }}",
+            "nameservers": "={{ $json.nameservers }}",
+            "dnssec": "={{ $json.dnssec }}",
+            "registrantCountry": "={{ $json.registrantCountry }}",
+            "error": "={{ $json.error }}",
+            "checkedAt": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "domain"
+          ],
+          "schema": [
+            {
+              "id": "domain",
+              "displayName": "domain",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registered",
+              "displayName": "registered",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registrar",
+              "displayName": "registrar",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "createdDate",
+              "displayName": "createdDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expiresDate",
+              "displayName": "expiresDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "daysUntilExpiry",
+              "displayName": "daysUntilExpiry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ageYears",
+              "displayName": "ageYears",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "statuses",
+              "displayName": "statuses",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "nameservers",
+              "displayName": "nameservers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dnssec",
+              "displayName": "dnssec",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registrantCountry",
+              "displayName": "registrantCountry",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "error",
+              "displayName": "error",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkedAt",
+              "displayName": "checkedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "18d819e0-ac7d-5b95-9e69-e86919855754",
+      "name": "Save checks to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        2200,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing the domains that need attention this week.\nconst rows = $('Compare with last check').all().map(i => i.json).filter(r => r.alert);\nif (!rows.length) return [];\nrows.sort((a, b) => (a.daysUntilExpiry === '' ? 1e9 : Number(a.daysUntilExpiry)) - (b.daysUntilExpiry === '' ? 1e9 : Number(b.daysUntilExpiry)));\nconst top = rows.slice(0, 20);\nconst lines = top.map(r => {\n  const exp = r.expiresDate ? ` | expires ${String(r.expiresDate).slice(0, 10)}` : '';\n  return `- *${r.domain}*: ${r.reasons}${exp}${r.registrar ? ' | ' + r.registrar : ''}`;\n});\nconst more = rows.length > top.length ? `\\nAnd ${rows.length - top.length} more are in your Checks tab.` : '';\nreturn [{ json: { text: `${rows.length} domain${rows.length === 1 ? '' : 's'} to check:\\n${lines.join('\\n')}${more}` } }];"
+      },
+      "id": "9863642b-a5a3-5607-9eb1-c222b4397ed5",
+      "name": "Write the domain alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "60cd3ea5-c550-5a04-85b6-4de4e21a0459",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2640,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "f625e9b1-ec21-5efd-86f1-1805559ad99c",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2600,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Read domain list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read domain list": {
+      "main": [
+        [
+          {
+            "node": "Build domain list",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build domain list": {
+      "main": [
+        [
+          {
+            "node": "Look up domains on Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up domains on Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved checks": {
+      "main": [
+        [
+          {
+            "node": "Compare with last check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare with last check": {
+      "main": [
+        [
+          {
+            "node": "Save checks to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save checks to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the domain alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the domain alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "67a28e6d-6461-5fed-a132-b3eff6743df4",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

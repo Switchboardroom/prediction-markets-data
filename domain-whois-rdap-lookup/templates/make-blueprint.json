@@ -1,0 +1,368 @@
+{
+  "name": "Domain expiry watcher: WHOIS/RDAP checks to Google Sheets and Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~domain-whois-rdap-lookup/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "100"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "1"
+          }
+        ],
+        "body": "{\"domains\":[\"example.com\",\"iana.org\",\"github.com\"],\"checkRegistrar\":true,\"concurrency\":4,\"maxItems\":1000}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION"
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+          "1": "{{2.domain}}",
+          "2": "{{2.registered}}",
+          "3": "{{2.registrar}}",
+          "4": "{{2.expiresDate}}",
+          "5": "{{2.daysUntilExpiry}}",
+          "6": "{{2.ageYears}}",
+          "7": "{{join(2.statuses; \", \")}}",
+          "8": "{{join(2.nameservers; \", \")}}",
+          "9": "{{2.dnssec}}",
+          "10": "{{2.registrantCountry}}",
+          "11": "{{2.error}}"
+        },
+        "sheetId": "Domains",
+        "spreadsheetId": "/YOUR_SPREADSHEET_ID",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.domain}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 5,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 6,
+              "module": "datastore:GetRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.domain}}",
+                "returnWrapped": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": -150
+                }
+              },
+              "filter": {
+                "name": "Checked before",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.exist}}",
+                      "o": "boolean:equal",
+                      "b": "true"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 7,
+              "module": "datastore:AddRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.domain}}",
+                "data": {
+                  "statuses": "{{join(2.statuses; \", \")}}",
+                  "registered": "{{2.registered}}",
+                  "expiresDate": "{{2.expiresDate}}",
+                  "error": "{{2.error}}",
+                  "checkedAt": "{{now}}"
+                },
+                "overwrite": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": -150
+                }
+              }
+            },
+            {
+              "id": 8,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "#YOUR_CHANNEL",
+                "text": "Domain check: *{{2.domain}}*{{if(2.daysUntilExpiry <= 30; \" | Expires \" + substring(2.expiresDate; 0; 10) + \" (\" + 2.daysUntilExpiry + \" days left)\"; \"\")}}{{if(6.statuses; if(join(2.statuses; \", \") != 6.statuses; if(2.registered = true; \" | Status changed: \" + 6.statuses + \" -> \" + ifempty(join(2.statuses; \", \"); \"none\"); \"\"); \"\"); \"\")}}{{if(2.registered = false; if(6.registered = true; \" | No longer registered at the registry\"; \" | Still not registered\"); \"\")}}{{if(2.error; \" | Check by hand: \" + 2.error; \"\")}} | Registrar: {{ifempty(2.registrar; \"n/a\")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 2100,
+                  "y": -150
+                }
+              },
+              "filter": {
+                "name": "Expiring soon, status changed, registration changed, or needs a manual check",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.daysUntilExpiry}}",
+                      "o": "number:lessorequal",
+                      "b": "30"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{2.error}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{6.error}}",
+                      "o": "notexist"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{6.statuses}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{join(2.statuses; \", \")}}",
+                      "o": "text:notequal",
+                      "b": "{{6.statuses}}"
+                    },
+                    {
+                      "a": "{{2.registered}}",
+                      "o": "boolean:equal",
+                      "b": "true"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{2.registered}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    },
+                    {
+                      "a": "{{6.registered}}",
+                      "o": "boolean:equal",
+                      "b": "true"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 9,
+              "module": "datastore:AddRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.domain}}",
+                "data": {
+                  "statuses": "{{join(2.statuses; \", \")}}",
+                  "registered": "{{2.registered}}",
+                  "expiresDate": "{{2.expiresDate}}",
+                  "error": "{{2.error}}",
+                  "checkedAt": "{{now}}"
+                },
+                "overwrite": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 150
+                }
+              },
+              "filter": {
+                "name": "First time we check it",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{4.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 10,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "#YOUR_CHANNEL",
+                "text": "Domain check: *{{2.domain}}* (first check){{if(2.daysUntilExpiry <= 30; \" | Expires \" + substring(2.expiresDate; 0; 10) + \" (\" + 2.daysUntilExpiry + \" days left)\"; \"\")}}{{if(2.registered = false; \" | Not registered at the registry (maybe available)\"; \"\")}}{{if(2.error; \" | Check by hand: \" + 2.error; \"\")}} | Registrar: {{ifempty(2.registrar; \"n/a\")}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 150
+                }
+              },
+              "filter": {
+                "name": "First check and expiring soon, not registered, or needs a manual check",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{2.daysUntilExpiry}}",
+                      "o": "number:lessorequal",
+                      "b": "30"
+                    },
+                    {
+                      "a": "{{4.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{2.registered}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    },
+                    {
+                      "a": "{{4.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ],
+                  [
+                    {
+                      "a": "{{2.error}}",
+                      "o": "exist"
+                    },
+                    {
+                      "a": "{{4.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
