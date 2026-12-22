@@ -1,0 +1,507 @@
+{
+  "name": "Polymarket and Kalshi odds tracker: daily Google Sheets snapshot and Slack alerts on big moves",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Polymarket and Kalshi odds tracker\n### How it works\nEvery morning this workflow pulls the biggest open prediction markets for your keywords from Polymarket, Kalshi and Manifold. It compares each market's yes price with the price saved at the last run. Then it saves today's prices to a Google Sheet and posts the biggest moves to Slack. The first run only builds the baseline, so you won't get alerts until the second run.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the Apify node.\n2. Make a Google Sheet with a tab named Snapshot and this header row: marketKey, platform, question, yesPrice, volume24h, closeTime, url, checkedAt. Paste its ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel.\n4. Edit the Settings node: keywords, how many markets, and the smallest move to alert on (0.10 means 10 points).\n5. Run it once by hand, then run it again to test an alert (lower the move to 0.01).\n\n### Customization\nSwap Slack for email, add a second sheet tab for history, or change the sort.\n\nCost: about $0.08 per run for 50 markets on your Apify account (a $0.005 start fee plus $0.0015 per market).",
+        "width": 560,
+        "height": 760
+      },
+      "id": "beb28dda-f5fd-7169-a88b-1cc246253d18",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nChange keywords, market count and the alert size here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "e9c9739e-10e9-9bcb-0f17-1b66c07fe3b6",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get today's markets\nRuns the Apify actor and waits for the table.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "d5cfe2af-56f6-1d7c-ebee-8c03967b444a",
+      "name": "Section: get markets",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Compare with last run\nReads yesterday's prices and flags big moves.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "e51963b2-943c-0f24-3ed3-6de244da1b62",
+      "name": "Section: compare",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves today's prices, then posts the biggest moves.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "8a17e6ea-d4be-e15c-b0bc-db96fdd54cb0",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "03112d83-df1d-f112-5d38-668f24b5ae95",
+      "name": "Every morning at 8",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d882f444-d6b2-75db-1a51-06d1b121d85e",
+              "name": "keywords",
+              "value": "fed rate",
+              "type": "string"
+            },
+            {
+              "id": "0adab1ed-3289-c33c-154a-270cdfeade75",
+              "name": "platforms",
+              "value": "polymarket,kalshi,manifold",
+              "type": "string"
+            },
+            {
+              "id": "25c0a744-1210-738e-6347-f146b00911b0",
+              "name": "maxMarkets",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "51262b2d-7d32-a104-b94a-6ee4151352c6",
+              "name": "minMove",
+              "value": 0.1,
+              "type": "number"
+            },
+            {
+              "id": "95229f7a-1ea5-876d-515e-1a33d0c1cf0e",
+              "name": "maxCostUsd",
+              "value": 0.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f4f70727-dc34-561d-fde1-a3c529b6205c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~prediction-markets-data/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ platforms: $json.platforms.split(',').map(s => s.trim()).filter(Boolean), query: $json.keywords, status: 'open', sortBy: 'volume24h', maxItems: Number($json.maxMarkets) }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "8cc4bed8-2d18-9eff-517b-be69c135c0bc",
+      "name": "Get markets from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "retryOnFail": false,
+      "notes": "Runs the Money Room Data actor on your own Apify account and waits for the rows (Apify allows up to 300 seconds for this call)."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Snapshot",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d6b0e1c3-b851-aa55-fc31-1a48d7a05733",
+      "name": "Read last snapshot",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1340,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "executeOnce": true,
+      "alwaysOutputData": true,
+      "notes": "Reads the whole Snapshot tab once. An empty sheet is fine on the first run."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare today's markets with the saved snapshot.\nconst minMove = Number($('Settings').first().json.minMove);\nconst current = $('Get markets from Apify').all().map(i => i.json);\nconst previous = {};\nfor (const row of $input.all()) {\n  const r = row.json;\n  if (r.marketKey && r.yesPrice !== '') previous[r.marketKey] = Number(r.yesPrice);\n}\nconst now = new Date().toISOString();\nreturn current\n  .filter(m => m.marketId && m.yesPrice !== null && m.yesPrice !== undefined)\n  .map(m => {\n    const marketKey = `${m.platform}:${m.marketId}`;\n    const yes = Number(m.yesPrice);\n    const prev = previous[marketKey];\n    const hasPrev = Number.isFinite(prev);\n    const change = hasPrev ? Math.round((yes - prev) * 1000) / 1000 : 0;\n    return { json: {\n      marketKey, platform: m.platform, question: m.question,\n      yesPrice: yes, prevYesPrice: hasPrev ? prev : '', change,\n      moved: hasPrev && Math.abs(change) >= minMove,\n      volume24h: m.volume24h ?? '', closeTime: m.closeTime ?? '', url: m.url ?? '', checkedAt: now,\n    } };\n  });"
+      },
+      "id": "0a32bb24-ad06-2ee1-2a5c-aaa72b192149",
+      "name": "Compare to last run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Snapshot",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "marketKey": "={{ $json.marketKey }}",
+            "platform": "={{ $json.platform }}",
+            "question": "={{ $json.question }}",
+            "yesPrice": "={{ $json.yesPrice }}",
+            "volume24h": "={{ $json.volume24h }}",
+            "closeTime": "={{ $json.closeTime }}",
+            "url": "={{ $json.url }}",
+            "checkedAt": "={{ $json.checkedAt }}"
+          },
+          "matchingColumns": [
+            "marketKey"
+          ],
+          "schema": [
+            {
+              "id": "marketKey",
+              "displayName": "marketKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "platform",
+              "displayName": "platform",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "question",
+              "displayName": "question",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "yesPrice",
+              "displayName": "yesPrice",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "volume24h",
+              "displayName": "volume24h",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "closeTime",
+              "displayName": "closeTime",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "checkedAt",
+              "displayName": "checkedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "648ad627-57f7-07a7-625d-746e09438deb",
+      "name": "Save today's prices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1820,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Build one Slack message from the markets that moved.\nconst rows = $('Compare to last run').all().map(i => i.json).filter(r => r.moved);\nif (!rows.length) return [];\nrows.sort((a, b) => Math.abs(b.change) - Math.abs(a.change));\nconst top = rows.slice(0, 10);\nconst pts = v => `${v > 0 ? '+' : ''}${Math.round(v * 100)} pts`;\nconst lines = top.map(r => `- *${r.question}* (${r.platform}): ${Math.round(r.prevYesPrice * 100)}% to ${Math.round(r.yesPrice * 100)}% (${pts(r.change)}) <${r.url}|open>`);\nconst more = rows.length > top.length ? `\\nAnd ${rows.length - top.length} more are in your sheet.` : '';\nreturn [{ json: { text: `Prediction market moves since the last check:\\n${lines.join('\\n')}${more}` } }];"
+      },
+      "id": "190b2fbc-968a-a66f-3fe7-631fd1c996ac",
+      "name": "Pick the biggest moves",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "50e36cd5-2d91-4e2b-c8c7-23192402581a",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2300,
+        300
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "9a3b5ea9-9c98-3bb8-0571-fd3a1ebae989",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        400
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 8": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get markets from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get markets from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read last snapshot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read last snapshot": {
+      "main": [
+        [
+          {
+            "node": "Compare to last run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare to last run": {
+      "main": [
+        [
+          {
+            "node": "Save today's prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save today's prices": {
+      "main": [
+        [
+          {
+            "node": "Pick the biggest moves",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick the biggest moves": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ceb6c7e0-76bb-8dbe-c764-b93304ecc1cb",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

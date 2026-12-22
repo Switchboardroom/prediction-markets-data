@@ -1,0 +1,238 @@
+{
+  "name": "Polymarket and Kalshi odds moves to Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~prediction-markets-data/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "100"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "0.5"
+          }
+        ],
+        "body": "{\"platforms\":[\"polymarket\",\"kalshi\",\"manifold\"],\"query\":\"fed rate\",\"status\":\"open\",\"sortBy\":\"volume24h\",\"maxItems\":50}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.platform}}:{{2.marketId}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "Skip markets with no price",
+        "conditions": [
+          [
+            {
+              "a": "{{2.yesPrice}}",
+              "o": "exist"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "module": "builtin:BasicRouter",
+      "version": 1,
+      "mapper": null,
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "routes": [
+        {
+          "flow": [
+            {
+              "id": 5,
+              "module": "datastore:GetRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.platform}}:{{2.marketId}}",
+                "returnWrapped": false
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Seen before",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.exist}}",
+                      "o": "boolean:equal",
+                      "b": "true"
+                    }
+                  ]
+                ]
+              }
+            },
+            {
+              "id": 6,
+              "module": "datastore:AddRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.platform}}:{{2.marketId}}",
+                "data": {
+                  "yesPrice": "{{2.yesPrice}}",
+                  "updatedAt": "{{now}}"
+                },
+                "overwrite": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1500,
+                  "y": 0
+                }
+              }
+            },
+            {
+              "id": 7,
+              "module": "slack:CreateMessage",
+              "version": 4,
+              "parameters": {
+                "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+              },
+              "mapper": {
+                "channelWType": "manualy",
+                "channel": "#YOUR_CHANNEL",
+                "text": "*{{2.question}}* ({{2.platform}})\n{{round(5.yesPrice * 100)}}% to {{round(2.yesPrice * 100)}}%\n{{2.url}}"
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1800,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "Moved by at least 10 points",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{abs(2.yesPrice - 5.yesPrice)}}",
+                      "o": "number:greaterorequal",
+                      "b": "0.1"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "flow": [
+            {
+              "id": 8,
+              "module": "datastore:AddRecord",
+              "version": 1,
+              "parameters": {
+                "datastore": "YOUR_DATA_STORE"
+              },
+              "mapper": {
+                "key": "{{2.platform}}:{{2.marketId}}",
+                "data": {
+                  "yesPrice": "{{2.yesPrice}}",
+                  "updatedAt": "{{now}}"
+                },
+                "overwrite": true
+              },
+              "metadata": {
+                "designer": {
+                  "x": 1200,
+                  "y": 0
+                }
+              },
+              "filter": {
+                "name": "First time we see it",
+                "conditions": [
+                  [
+                    {
+                      "a": "{{3.exist}}",
+                      "o": "boolean:equal",
+                      "b": "false"
+                    }
+                  ]
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
