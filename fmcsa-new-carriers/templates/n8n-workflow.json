@@ -1,0 +1,586 @@
+{
+  "name": "New FMCSA trucking carriers to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New FMCSA trucking carriers to Google Sheets and Slack\n### How it works\nEvery morning this workflow asks the Apify actor moneyroom-data/fmcsa-new-carriers for trucking companies whose USDOT registration was added in the last few days, filtered by state, for-hire status and fleet size. It saves every match to a Google Sheet, matched on dotNumber so a carrier never shows up twice. Then it compares the results with the USDOT numbers already in the sheet and posts only the new carriers to Slack, with the USDOT number, MC number if there is one, city, state, date added, fleet size and a link to the SAFER page.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get FMCSA carriers from Apify\" node.\n2. Make a Google Sheet with a tab named Carriers and this header row: dotNumber, mcNumbers, legalName, dbaName, addedDate, city, state, phone, email, powerUnits, drivers, operation, classifications, cargoTypes, saferUrl. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: states, how many days back, for-hire only, minimum power units, must have email, the carrier limit and the cost cap.\n5. Run it once by hand. The first run fills the sheet and posts the current matches, so you start with a full list. Later runs only post carriers that weren't in the sheet yet.\n\n### Customization\nSwap Slack for email, add cargo type or hazmat filters in the request body, or add columns for your own notes. Don't map notes to a column this workflow writes, or reruns will overwrite them.\n\nCost: about $0.005 per run plus $0.004 per carrier saved. A daily run that saves 30 carriers costs about $0.125.",
+        "width": 560,
+        "height": 820
+      },
+      "id": "6ecd3274-6940-5250-8152-3393cab4a167",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet states, days back, for-hire only, fleet size and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "48eb1100-29af-5ff4-8199-e8f9d603d321",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get recent carriers\nRuns the Apify actor and waits for the table.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "5639c653-3960-5315-b8b1-6ff359a62637",
+      "name": "Section: get notices",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the sheet and marks carriers that are not saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "408b2069-c0f8-5ef6-a9ff-ec5c248d3c17",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new carriers.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "b659bd5c-5f9d-5e95-89fe-f277998a7e30",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "37121d1f-7c65-52dd-88db-418ff55905ab",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1392b7d6-cd11-5fdf-9739-0753f2c2bc25",
+              "name": "states",
+              "value": "MO,KS",
+              "type": "string"
+            },
+            {
+              "id": "c3ceddfc-304f-5566-93f6-98b216e653b0",
+              "name": "addedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "7682fd9f-ba14-535e-8139-090c5a5cf77f",
+              "name": "forHireOnly",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "56d9d845-2208-5638-a56d-1a3977dca4d7",
+              "name": "minPowerUnits",
+              "value": 1,
+              "type": "number"
+            },
+            {
+              "id": "1ab23778-223c-5099-828a-fd4cef413404",
+              "name": "requireEmail",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "41aa15e7-66c7-586b-898b-9960541fa9ba",
+              "name": "maxCarriers",
+              "value": 250,
+              "type": "number"
+            },
+            {
+              "id": "ffbc31b2-e1bc-5b5d-97b6-17ccb20b33b2",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f501b70-9541-5761-acac-28bdb2bdad3a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~fmcsa-new-carriers/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ states: $json.states.split(',').map(s => s.trim().toUpperCase()).filter(Boolean), addedWithinDays: Number($json.addedWithinDays), activeOnly: true, forHireOnly: Boolean($json.forHireOnly), minPowerUnits: Number($json.minPowerUnits), requireEmail: Boolean($json.requireEmail), maxItems: Number($json.maxCarriers) }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "5b2d98da-d18f-5879-8386-b88056d98d63",
+      "name": "Get FMCSA carriers from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Carriers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "543b9bc5-6249-5260-858b-d1849c550ed2",
+      "name": "Read saved carriers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's carriers and mark the ones that aren't in the sheet yet.\nconst saved = new Set(\n  $input.all().map(i => String(i.json.dotNumber || '').trim()).filter(Boolean)\n);\nconst carriers = $('Get FMCSA carriers from Apify').all().map(i => i.json).filter(r => r.dotNumber);\nconst list = (v) => Array.isArray(v) ? v.join(', ') : (v || '');\nconst seen = new Set();\nconst out = [];\nfor (const r of carriers) {\n  const dot = String(r.dotNumber);\n  if (seen.has(dot)) continue;\n  seen.add(dot);\n  out.push({ json: {\n    dotNumber: dot,\n    mcNumbers: list(r.mcNumbers),\n    legalName: r.legalName || '',\n    dbaName: r.dbaName || '',\n    addedDate: r.addedDate || '',\n    city: r.city || '',\n    state: r.state || '',\n    phone: r.phone || '',\n    email: (r.email || '').toLowerCase(),\n    powerUnits: r.powerUnits ?? '',\n    drivers: r.drivers ?? '',\n    operation: r.operation || '',\n    classifications: list(r.classifications),\n    cargoTypes: list(r.cargoTypes),\n    saferUrl: r.saferUrl || '',\n    isNew: !saved.has(dot),\n  } });\n}\nreturn out;"
+      },
+      "id": "bf03ceda-6629-5dc0-b825-d2bd8d98c4fd",
+      "name": "Mark new carriers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Carriers",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "dotNumber": "={{ $json.dotNumber }}",
+            "mcNumbers": "={{ $json.mcNumbers }}",
+            "legalName": "={{ $json.legalName }}",
+            "dbaName": "={{ $json.dbaName }}",
+            "addedDate": "={{ $json.addedDate }}",
+            "city": "={{ $json.city }}",
+            "state": "={{ $json.state }}",
+            "phone": "={{ $json.phone }}",
+            "email": "={{ $json.email }}",
+            "powerUnits": "={{ $json.powerUnits }}",
+            "drivers": "={{ $json.drivers }}",
+            "operation": "={{ $json.operation }}",
+            "classifications": "={{ $json.classifications }}",
+            "cargoTypes": "={{ $json.cargoTypes }}",
+            "saferUrl": "={{ $json.saferUrl }}"
+          },
+          "matchingColumns": [
+            "dotNumber"
+          ],
+          "schema": [
+            {
+              "id": "dotNumber",
+              "displayName": "dotNumber",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "mcNumbers",
+              "displayName": "mcNumbers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "legalName",
+              "displayName": "legalName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dbaName",
+              "displayName": "dbaName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "addedDate",
+              "displayName": "addedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "powerUnits",
+              "displayName": "powerUnits",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "drivers",
+              "displayName": "drivers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "classifications",
+              "displayName": "classifications",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cargoTypes",
+              "displayName": "cargoTypes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "saferUrl",
+              "displayName": "saferUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "490f09d9-6ab5-528c-af9b-18546efb3b07",
+      "name": "Save carriers to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the carriers that are new since the last run.\nconst rows = $('Mark new carriers').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst plural = (v, word) => v === '' ? `n/a ${word}s` : `${v} ${word}${Number(v) === 1 ? '' : 's'}`;\nconst lines = top.map(r => {\n  const place = [r.city, r.state].filter(Boolean).join(', ');\n  const bits = [`USDOT ${r.dotNumber}`];\n  if (r.mcNumbers) bits.push(r.mcNumbers);\n  if (place) bits.push(place);\n  bits.push(`added ${r.addedDate || 'n/a'}`, plural(r.powerUnits, 'power unit'), plural(r.drivers, 'driver'));\n  return `- *${r.legalName || 'Name not listed'}*\\n  ${bits.join(' | ')}${r.saferUrl ? ' <' + r.saferUrl + '|SAFER>' : ''}`;\n});\nconst more = rows.length > top.length ? `\\nAnd ${rows.length - top.length} more are in your Carriers tab.` : '';\nreturn [{ json: { text: `${rows.length} new FMCSA carrier${rows.length === 1 ? '' : 's'}:\\n${lines.join('\\n')}${more}` } }];"
+      },
+      "id": "38522b61-8b83-50fb-8eb4-79f65a787071",
+      "name": "Write the new-carriers alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "740f34e8-6e2b-5004-8c93-d26ad09fe04f",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "a406a26f-f2d5-52e7-ab9d-99807baf0968",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get FMCSA carriers from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get FMCSA carriers from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved carriers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved carriers": {
+      "main": [
+        [
+          {
+            "node": "Mark new carriers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new carriers": {
+      "main": [
+        [
+          {
+            "node": "Save carriers to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save carriers to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-carriers alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-carriers alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "d50152fc-a942-5f8d-81c6-afdf2f04670f",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
