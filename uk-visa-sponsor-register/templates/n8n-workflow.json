@@ -1,0 +1,539 @@
+{
+  "name": "UK visa sponsor watcher: new Skilled Worker sponsors in London tech to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## UK visa sponsor watcher: new Skilled Worker sponsors in London tech to Google Sheets and Slack\n### How it works\nThis workflow runs every Monday morning and asks the Apify actor moneyroom-data/uk-visa-sponsor-register for sponsors on the newest Home Office register. By default it keeps Skilled Worker sponsors in London whose name contains software, technology or digital, and stops after 1,000 sponsors. The register has no ID, so each sponsor gets a sponsorKey made from organisation, town and routes. It saves every match to the Sponsors tab, matched on sponsorKey, and posts only sponsors it hasn't saved before to Slack.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get licensed sponsors from Apify\" node.\n2. Make a Google Sheet with a tab named Sponsors and this header row: firstSeen, organisationName, townCity, county, routes, licenceTypes, rating, skilledWorker, registerEdition, sponsorKey. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to change towns, routes, name words, counties, ratings, the limit and the cost cap.\n5. Run it once by hand. The first run fills the sheet and posts the current matches. Later runs only post sponsors not saved yet.\n\n### Good to know\nTowns must match the register's spelling, for example London, not Greater London. Separate list items in Settings with semicolons. Removed sponsors stay in the sheet.\n\nCost: $0.005 per run plus $0.001 per sponsor saved. The London tech default matched 597 sponsors on December 21, 2026, about $0.60 per weekly run or $2.61 a month, inside the $5 monthly free usage. Keep mode all, since the sheet remembers what's saved.",
+        "width": 560,
+        "height": 1080
+      },
+      "id": "a1affdfc-1ebf-555e-8e7d-79aaae24414d",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet towns, routes, name words, counties, ratings, the sponsor limit and the cost cap here. Separate list items with semicolons.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "1341a2fa-0600-56ab-bb94-a2d4e824e678",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get licensed sponsors\nRuns the Apify actor and waits for one clean row per organisation and town on the newest register.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "811c5118-6d1f-5be1-bdaf-7c2064d6bf01",
+      "name": "Section: get sponsors",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Sponsors tab and marks sponsors whose sponsorKey (organisation, town and routes) isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "7f3a6c89-bd75-517b-8bdc-19e320c5781d",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new sponsors.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "1a02ed32-67d4-59fb-9361-c52ad5a0cf56",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "11884397-2426-5a66-9c82-cc294a9d7a41",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c7b71705-e9cc-5988-906a-19d356c00c0a",
+              "name": "towns",
+              "value": "London",
+              "type": "string"
+            },
+            {
+              "id": "7303fcc4-bb98-5f09-b30f-1687e5121289",
+              "name": "routes",
+              "value": "Skilled Worker",
+              "type": "string"
+            },
+            {
+              "id": "cf947034-0b0a-5973-836a-c97c7f12af93",
+              "name": "nameContains",
+              "value": "software; technology; digital",
+              "type": "string"
+            },
+            {
+              "id": "95d2ab32-5266-5c84-939b-5d8d294edc76",
+              "name": "counties",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "3d36f00b-7786-573f-9a06-07fd6ae3db11",
+              "name": "ratings",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "415fce47-d4ee-51e0-a6d3-a80b758932b1",
+              "name": "maxSponsors",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "9631e50d-81f4-5cd1-a9c8-7b745f860566",
+              "name": "maxCostUsd",
+              "value": 1.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8a104cca-58d9-5bff-9621-dd0b16191e76",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~uk-visa-sponsor-register/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ towns: String($json.towns || '').split(';').map(s => s.trim()).filter(Boolean), routes: String($json.routes || '').split(';').map(s => s.trim()).filter(Boolean), nameContains: String($json.nameContains || '').split(';').map(s => s.trim()).filter(Boolean), counties: String($json.counties || '').split(';').map(s => s.trim()).filter(Boolean), ratings: String($json.ratings || '').split(';').map(s => s.trim()).filter(Boolean), mode: 'all', maxItems: Number($json.maxSponsors) || 1000 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "66cd99ce-4a3d-5209-8177-91cea78641ef",
+      "name": "Get licensed sponsors from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sponsors",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "38d9a614-3128-59c7-b011-e523086ec175",
+      "name": "Read saved sponsors",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape this run's licensed sponsors and mark the ones whose sponsorKey isn't in the Sponsors tab yet.\n// The register has no ID. One actor row is one organisation in one town, with all its routes together,\n// so sponsorKey is organisation | town | routes, lowercased, with routes sorted so their order doesn't matter.\nconst saved = new Set(\n  $('Read saved sponsors').all().map(i => String(i.json.sponsorKey || '').trim().toLowerCase()).filter(Boolean)\n);\nconst rows = $('Get licensed sponsors from Apify').all().map(i => i.json).filter(r => r.organisationName);\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v).replace(/\\s+/g, ' ').trim();\nconst list = (v) => Array.isArray(v) ? v.map(txt).filter(Boolean) : (txt(v) ? txt(v).split(/\\s*;\\s*/) : []);\nconst key = (r) => [txt(r.organisationName).toLowerCase(), txt(r.townCity).toLowerCase(),\n                    list(r.routes).map(x => x.toLowerCase()).sort().join('+')].join('|');\nconst today = new Date().toISOString().slice(0, 10);\n\nconst seen = new Set();\nconst out = [];\nfor (const r of rows) {\n  const k = key(r);\n  if (seen.has(k)) continue;\n  seen.add(k);\n  out.push({ json: {\n    firstSeen: today,\n    organisationName: txt(r.organisationName),\n    townCity: txt(r.townCity),\n    county: txt(r.county),\n    routes: list(r.routes).join('; '),\n    licenceTypes: list(r.licenceTypes).join('; '),\n    rating: txt(r.rating),\n    skilledWorker: r.skilledWorker === true ? 'yes' : r.skilledWorker === false ? 'no' : '',\n    registerEdition: txt(r.registerEdition),\n    sponsorKey: k,\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => a.json.organisationName.toLowerCase().localeCompare(b.json.organisationName.toLowerCase()) || a.json.sponsorKey.localeCompare(b.json.sponsorKey));\nreturn out;"
+      },
+      "id": "4a238e01-75b6-524d-9301-6f17443d4d0f",
+      "name": "Mark new sponsors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sponsors",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "organisationName": "={{ $json.organisationName }}",
+            "townCity": "={{ $json.townCity }}",
+            "county": "={{ $json.county }}",
+            "routes": "={{ $json.routes }}",
+            "licenceTypes": "={{ $json.licenceTypes }}",
+            "rating": "={{ $json.rating }}",
+            "skilledWorker": "={{ $json.skilledWorker }}",
+            "registerEdition": "={{ $json.registerEdition }}",
+            "sponsorKey": "={{ $json.sponsorKey }}"
+          },
+          "matchingColumns": [
+            "sponsorKey"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "organisationName",
+              "displayName": "organisationName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "townCity",
+              "displayName": "townCity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "county",
+              "displayName": "county",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "routes",
+              "displayName": "routes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "licenceTypes",
+              "displayName": "licenceTypes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "rating",
+              "displayName": "rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "skilledWorker",
+              "displayName": "skilledWorker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registerEdition",
+              "displayName": "registerEdition",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sponsorKey",
+              "displayName": "sponsorKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "5bf0f70c-9263-5d05-be18-140e2307e4e4",
+      "name": "Save sponsors to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the sponsors that are new since the last run, A to Z.\nconst GOVUK = 'https://www.gov.uk/government/publications/register-of-licensed-sponsors-workers';\nconst rows = $('Mark new sponsors').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const place = [r.townCity, r.county].filter(Boolean).join(', ') || 'town not listed';\n  const bits = [place, 'routes: ' + (r.routes || 'not listed'), 'rating ' + (r.rating || 'not listed')];\n  return '- *' + (r.organisationName || 'name not listed') + '*\\n  ' + bits.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Sponsors tab.' : '';\nconst edition = rows[0].registerEdition ? ' (register edition ' + rows[0].registerEdition + ')' : '';\nreturn [{ json: { text: rows.length + ' new licensed sponsor' + (rows.length === 1 ? '' : 's') + ' on the UK register' + edition + ':\\n' + lines.join('\\n') + more + '\\nSource: ' + GOVUK } }];"
+      },
+      "id": "95896e3a-332d-5f75-96c8-ecaf55875718",
+      "name": "Write the new-sponsors alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "a20da5b0-7660-591b-bb1e-a16ce9f5ec2d",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "671145ab-ea47-5e9a-bf49-fd75137647b4",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get licensed sponsors from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get licensed sponsors from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved sponsors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved sponsors": {
+      "main": [
+        [
+          {
+            "node": "Mark new sponsors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new sponsors": {
+      "main": [
+        [
+          {
+            "node": "Save sponsors to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save sponsors to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-sponsors alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-sponsors alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "dc8dfd23-8907-5d39-b179-9b91a75425ae",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

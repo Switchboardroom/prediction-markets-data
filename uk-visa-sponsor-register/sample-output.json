@@ -1,0 +1,45 @@
+[
+  {
+    "organisationName": "Acuvate Software Limited",
+    "townCity": "London",
+    "county": null,
+    "routes": [
+      "Global Business Mobility: Senior or Specialist Worker",
+      "Skilled Worker"
+    ],
+    "licenceTypes": [
+      "Worker (A rating)"
+    ],
+    "skilledWorker": true,
+    "rating": "A",
+    "registerEdition": "2026-12-21"
+  },
+  {
+    "organisationName": "Ace Software Solutions Ltd",
+    "townCity": "London",
+    "county": "London",
+    "routes": [
+      "Skilled Worker"
+    ],
+    "licenceTypes": [
+      "Worker (A rating)"
+    ],
+    "skilledWorker": true,
+    "rating": "A",
+    "registerEdition": "2026-12-21"
+  },
+  {
+    "organisationName": "Agent Software Limited",
+    "townCity": "Manchester",
+    "county": null,
+    "routes": [
+      "Skilled Worker"
+    ],
+    "licenceTypes": [
+      "Worker (A rating)"
+    ],
+    "skilledWorker": true,
+    "rating": "A",
+    "registerEdition": "2026-12-21"
+  }
+]

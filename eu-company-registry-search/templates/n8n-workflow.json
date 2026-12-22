@@ -1,0 +1,653 @@
+{
+  "name": "EU company registry watcher: new limited companies (AS) in Oslo, Norway to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## EU company registry watcher: new limited companies (AS) in Oslo, Norway to Google Sheets and Slack\n### How it works\nThis workflow runs every Monday morning and asks the Apify actor moneyroom-data/eu-company-registry-search for companies registered in the last 8 days. By default it reads Norway in New registrations mode, keeps limited companies (legal form AS) with a business address in Oslo (municipality 0301), skips bankrupt and winding-up companies, and stops after 300 companies. Change filters in Settings. It saves every match to the NewCompanies tab, matched on companyKey (country plus registry ID), and posts only companies it hasn't saved before to Slack.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get companies from Apify\" node.\n2. Make a Google Sheet with a tab named NewCompanies and this header row: firstSeen, country, registeredAt, name, legalForm, legalFormText, status, street, postalCode, city, region, industryCode, industryText, website, email, phone, registryId, companyKey, sourceUrl. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to change country, mode, days back, name or number, industry code, postal code, area, legal form, the limit and the cost cap.\n5. Run it once by hand. Later runs only post companies not saved yet.\n\n### Good to know\nThe actor reads one country per run. New registrations mode works for Norway and Finland only. Finland publishes a few days late, so the window overlaps on purpose. In Finland, use legal form OY, not TMI, because TMI is ignored.\n\nCost: $0.005 per run plus $0.003 per company saved. The Oslo default matched 177 companies in 8 days, about $0.54 per weekly run or $2.32 a month, inside the $5 monthly free usage.",
+        "width": 560,
+        "height": 1080
+      },
+      "id": "b5f9a510-6c21-5293-8daa-afac6c1f3702",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet country, mode, days back, name or number, industry code, postal code, area, legal form, the company limit and the cost cap here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "87e8a76f-85bb-50e5-a66f-da6b49d993ed",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get companies\nRuns the Apify actor and waits for one row per company from the official register.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "c8e0d914-288c-530e-9a18-0677a25d709f",
+      "name": "Section: get companies",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the NewCompanies tab and marks companies whose country and registry ID aren't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "f2228b5b-a028-5d67-b146-41c0e6c0e822",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new companies.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "96e4f8c2-41a8-5c79-9b88-2883eae29595",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "f7744605-ce36-5dbb-86b3-7a957473a560",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "45a98dd3-16ef-5657-a7c3-c6a94a8b2ec7",
+              "name": "country",
+              "value": "NO",
+              "type": "string"
+            },
+            {
+              "id": "f4d69b97-b850-5cc7-be14-e00009f1ecd1",
+              "name": "mode",
+              "value": "new",
+              "type": "string"
+            },
+            {
+              "id": "2de0e367-78bf-5dff-8ff8-5da99624b71a",
+              "name": "daysBack",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "b6b22c7e-3def-5371-9519-1881f56e9bcf",
+              "name": "query",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f9fc9375-626a-5c6d-aba4-f3e9da471f85",
+              "name": "industryCode",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ecbd628f-b19d-560d-8004-1767dc32dd69",
+              "name": "postalCode",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a55cc040-d7f9-5934-916b-2a6833b8ef43",
+              "name": "area",
+              "value": "0301",
+              "type": "string"
+            },
+            {
+              "id": "10a8c745-4e70-59c2-9d2d-97f19dadf2ad",
+              "name": "legalForm",
+              "value": "AS",
+              "type": "string"
+            },
+            {
+              "id": "7e72dabd-9af8-5d34-ba3e-ea1698a04cac",
+              "name": "activeOnly",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "9ea816d0-58eb-58e6-9f59-035da58f596f",
+              "name": "maxCompanies",
+              "value": 300,
+              "type": "number"
+            },
+            {
+              "id": "a215e57b-dace-53fa-b4ba-349860fd996d",
+              "name": "maxCostUsd",
+              "value": 1.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c83357df-28e9-5087-aecd-147bdbaddd6f",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~eu-company-registry-search/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ country: String($json.country || 'NO').trim().toUpperCase(), mode: String($json.mode || 'new').trim().toLowerCase(), daysBack: Number($json.daysBack) || 8, query: String($json.query || ''), industryCode: String($json.industryCode || ''), postalCode: String($json.postalCode || ''), area: String($json.area || ''), legalForm: String($json.legalForm || ''), activeOnly: String($json.activeOnly).toLowerCase() !== 'false', maxItems: Number($json.maxCompanies) || 300 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "ab258cf3-7ef9-57b4-8e86-0a765f231ec5",
+      "name": "Get companies from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NewCompanies",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a94f9dae-62cb-5df8-9b10-403e8a40f90e",
+      "name": "Read saved companies",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape this run's companies and mark the ones whose companyKey isn't in the NewCompanies tab yet.\n// companyKey is the country plus the registry ID, for example NO-939009922, because each register numbers its own companies.\nconst saved = new Set(\n  $('Read saved companies').all().map(i => String(i.json.companyKey || '').trim()).filter(Boolean)\n);\nconst rows = $('Get companies from Apify').all().map(i => i.json).filter(r => r.registryId && r.country);\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v).replace(/\\s+/g, ' ').trim();\nconst key = (r) => txt(r.country).toUpperCase() + '-' + txt(r.registryId);\nconst today = new Date().toISOString().slice(0, 10);\n\nconst seen = new Set();\nconst out = [];\nfor (const r of rows) {\n  const k = key(r);\n  if (seen.has(k)) continue;\n  seen.add(k);\n  const a = r.address || {};\n  out.push({ json: {\n    firstSeen: today,\n    country: txt(r.country).toUpperCase(),\n    registeredAt: txt(r.registeredAt).slice(0, 10),\n    name: txt(r.name),\n    legalForm: txt(r.legalForm),\n    legalFormText: txt(r.legalFormText),\n    status: txt(r.status),\n    street: txt(a.street),\n    postalCode: txt(a.postalCode),\n    city: txt(a.city),\n    region: txt(a.region),\n    industryCode: txt(r.industryCode),\n    industryText: txt(r.industryText),\n    website: txt(r.website),\n    email: txt(r.email),\n    phone: txt(r.phone),\n    registryId: txt(r.registryId),\n    companyKey: k,\n    sourceUrl: txt(r.sourceUrl),\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => String(b.json.registeredAt).localeCompare(String(a.json.registeredAt)) || a.json.companyKey.localeCompare(b.json.companyKey));\nreturn out;"
+      },
+      "id": "56927263-3dfa-5e93-8390-6b7c05f3ac2d",
+      "name": "Mark new companies",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NewCompanies",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "country": "={{ $json.country }}",
+            "registeredAt": "={{ $json.registeredAt }}",
+            "name": "={{ $json.name }}",
+            "legalForm": "={{ $json.legalForm }}",
+            "legalFormText": "={{ $json.legalFormText }}",
+            "status": "={{ $json.status }}",
+            "street": "={{ $json.street }}",
+            "postalCode": "={{ $json.postalCode }}",
+            "city": "={{ $json.city }}",
+            "region": "={{ $json.region }}",
+            "industryCode": "={{ $json.industryCode }}",
+            "industryText": "={{ $json.industryText }}",
+            "website": "={{ $json.website }}",
+            "email": "={{ $json.email }}",
+            "phone": "={{ $json.phone }}",
+            "registryId": "={{ $json.registryId }}",
+            "companyKey": "={{ $json.companyKey }}",
+            "sourceUrl": "={{ $json.sourceUrl }}"
+          },
+          "matchingColumns": [
+            "companyKey"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "country",
+              "displayName": "country",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registeredAt",
+              "displayName": "registeredAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "legalForm",
+              "displayName": "legalForm",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "legalFormText",
+              "displayName": "legalFormText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "street",
+              "displayName": "street",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postalCode",
+              "displayName": "postalCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "region",
+              "displayName": "region",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industryCode",
+              "displayName": "industryCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "industryText",
+              "displayName": "industryText",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "website",
+              "displayName": "website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registryId",
+              "displayName": "registryId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyKey",
+              "displayName": "companyKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceUrl",
+              "displayName": "sourceUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "34235b24-034a-5c23-bb56-be8b28cc8083",
+      "name": "Save companies to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the companies that are new since the last run, newest registration first.\nconst rows = $('Mark new companies').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = r.name || 'name not listed';\n  const head = r.sourceUrl ? '*<' + r.sourceUrl + '|' + who + '>*' : '*' + who + '*';\n  const place = [r.postalCode, r.city].filter(Boolean).join(' ');\n  const bits = [r.country, r.legalFormText || r.legalForm || 'legal form not listed', 'registered ' + (r.registeredAt || 'date not listed'), place || 'city not listed'];\n  const extra = ['ID ' + r.registryId];\n  if (r.industryText || r.industryCode) extra.push(r.industryText || r.industryCode);\n  if (r.website) extra.push(r.website);\n  return '- ' + head + '\\n  ' + bits.join(' | ') + '\\n  ' + extra.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your NewCompanies tab.' : '';\nreturn [{ json: { text: rows.length + ' new company registration' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "c5428d84-b057-5205-a17c-d716bb40da17",
+      "name": "Write the new-companies alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "5deb9446-c8e7-530d-b5c8-1a55ef49057d",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "d61e6232-8890-543d-8c4b-1c7698c10a0d",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get companies from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get companies from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved companies": {
+      "main": [
+        [
+          {
+            "node": "Mark new companies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new companies": {
+      "main": [
+        [
+          {
+            "node": "Save companies to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save companies to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-companies alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-companies alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "b223942f-77b3-5726-bcd9-86b0065a54ab",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

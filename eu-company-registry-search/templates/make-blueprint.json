@@ -1,0 +1,184 @@
+{
+  "name": "EU company registry watcher: new limited companies (AS) in Oslo, Norway to Google Sheets and Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~eu-company-registry-search/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "240"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "1.5"
+          }
+        ],
+        "body": "{\"country\":\"NO\",\"mode\":\"new\",\"daysBack\":8,\"area\":\"0301\",\"legalForm\":\"AS\",\"activeOnly\":true,\"maxItems\":300}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.country}}-{{2.registryId}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION"
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+          "1": "{{2.country}}",
+          "2": "{{2.registeredAt}}",
+          "3": "{{2.name}}",
+          "4": "{{2.legalForm}}",
+          "5": "{{2.legalFormText}}",
+          "6": "{{2.status}}",
+          "7": "{{2.address.street}}",
+          "8": "{{2.address.postalCode}}",
+          "9": "{{2.address.city}}",
+          "10": "{{2.address.region}}",
+          "11": "{{2.industryCode}}",
+          "12": "{{2.industryText}}",
+          "13": "{{2.website}}",
+          "14": "{{2.email}}",
+          "15": "{{2.phone}}",
+          "16": "{{2.registryId}}",
+          "17": "{{2.country}}-{{2.registryId}}",
+          "18": "{{2.sourceUrl}}"
+        },
+        "sheetId": "NewCompanies",
+        "spreadsheetId": "/YOUR_SPREADSHEET_ID",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New company only (not in the data store yet)",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "datastore:AddRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.country}}-{{2.registryId}}",
+        "data": {
+          "seenAt": "{{now}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "slack:CreateMessage",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+      },
+      "mapper": {
+        "channelWType": "manualy",
+        "channel": "#YOUR_CHANNEL",
+        "text": "New company registered: *{{2.name}}* ({{2.country}})\n{{ifempty(2.legalFormText; ifempty(2.legalForm; \"legal form not listed\"))}} | Registered {{ifempty(2.registeredAt; \"date not listed\")}} | {{ifempty(2.status; \"status not listed\")}}\n{{ifempty(2.address.city; \"city not listed\")}} {{ifempty(2.address.postalCode; \"\")}}\nIndustry: {{ifempty(2.industryText; ifempty(2.industryCode; \"not listed\"))}}\nRegistry ID: {{2.registryId}}\n{{2.sourceUrl}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}
