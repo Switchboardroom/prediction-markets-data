@@ -1,0 +1,612 @@
+{
+  "name": "Daily remote jobs alert: Remote OK, Jobicy, Himalayas and Arbeitnow to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily remote jobs alert: Remote OK, Jobicy, Himalayas and Arbeitnow to Google Sheets and Slack\n### How it works\nEvery morning this workflow asks the Apify actor moneyroom-data/remote-jobs-feed for remote jobs from four public job boards, already merged into one format with duplicates across boards removed. You choose the keywords, region, minimum salary and how many days back in the Settings node. The workflow compares the results with the job links already saved in the Jobs tab, saves every match to the sheet (matched on url, so a job never shows up twice), and posts only the jobs that weren't in the sheet yet to Slack, with the title, company, source, location, pay and link.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get remote jobs from Apify\" node.\n2. Make a Google Sheet with a tab named Jobs and this header row: firstSeen, postedAt, source, title, company, location, worldwide, employmentType, seniority, salaryMin, salaryMax, salaryCurrency, salaryPeriod, salaryAnnualMax, url, applyUrl, jobId. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: keywords, keyword match, title only, location, minimum yearly salary in USD, days back, job limit and cost cap.\n5. Run it once by hand. The first run fills the sheet and posts the current matches, so you start with a full list. Later runs only post jobs that weren't in the sheet yet.\n\n### Customization\nAdd exclude keywords or a worldwide-only filter in the request body, or swap Slack for email.\n\nCost: about $0.005 per run plus $0.002 per job saved. A daily run that saves 20 jobs costs about $0.045.",
+        "width": 560,
+        "height": 900
+      },
+      "id": "7849f08f-ea47-5a51-9392-d74351fbbc8c",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet keywords, region, minimum salary, days back and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "d3f26d66-35e4-56dd-8cac-ea27436ae4a5",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get remote jobs\nRuns the Apify actor and waits for one merged, deduplicated table.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "568ce3a7-45c0-5dcd-be09-0c598d6c5e2a",
+      "name": "Section: get jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Jobs tab and marks jobs whose link isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "3bd18c97-fb01-5f2f-858a-bcb0b0b9e734",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new jobs.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "507e0f4b-c806-59b1-9d24-48fae29275b0",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "fa68db66-6430-5d15-aebb-029523da75d6",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f9ad423c-9551-5ce6-a5f1-e7a65501ee9c",
+              "name": "keywords",
+              "value": "python",
+              "type": "string"
+            },
+            {
+              "id": "294daa2b-14f2-52d8-bddf-1ea141fce5fb",
+              "name": "keywordMode",
+              "value": "any",
+              "type": "string"
+            },
+            {
+              "id": "45838948-61e3-5b48-9c0a-957eaff8e3fa",
+              "name": "titleOnly",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "2e255763-c312-5f74-baba-3c7c1488cb2b",
+              "name": "locationContains",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "7edad99e-e349-59ad-9a90-880aff52e9b0",
+              "name": "minSalaryUsd",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "e88a6551-0a67-587b-b776-238c95e854b7",
+              "name": "postedWithinDays",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "71e7fa0c-63f1-56c4-83ec-e68805911cab",
+              "name": "maxJobs",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "ca513c74-8c0a-5c6b-b552-d83fd1d4ec32",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e78bc4c2-90c9-52dc-8b01-01ced9a3a200",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~remote-jobs-feed/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ sources: ['remoteok', 'jobicy', 'himalayas', 'arbeitnow'], keywords: String($json.keywords || '').split(',').map(s => s.trim()).filter(Boolean), keywordMode: $json.keywordMode === 'all' ? 'all' : 'any', titleOnly: Boolean($json.titleOnly), locationContains: String($json.locationContains || '').trim(), minSalaryUsd: Number($json.minSalaryUsd) || 0, postedWithinDays: Number($json.postedWithinDays) || 0, maxItems: Number($json.maxJobs) || 50 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "760f7159-2921-5bd8-83c1-28d7a0f9eab4",
+      "name": "Get remote jobs from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "1695086c-db35-5928-b947-6940516b9acc",
+      "name": "Read saved jobs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's jobs and mark the ones whose link isn't in the Jobs tab yet.\nconst saved = new Set(\n  $('Read saved jobs').all().map(i => String(i.json.url || '').trim()).filter(Boolean)\n);\nconst jobs = $('Get remote jobs from Apify').all().map(i => i.json).filter(r => r.url && r.title);\nconst list = (v) => Array.isArray(v) ? v.join(', ') : (v ?? '');\nconst num = (v) => (v === null || v === undefined || v === '') ? '' : v;\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of jobs) {\n  const url = String(r.url).trim();\n  if (seen.has(url)) continue;\n  seen.add(url);\n  out.push({ json: {\n    firstSeen: today,\n    postedAt: r.postedAt ? String(r.postedAt).slice(0, 10) : '',\n    source: r.source || '',\n    title: r.title || '',\n    company: r.company || '',\n    location: r.location || '',\n    worldwide: r.worldwide === true,\n    employmentType: r.employmentType || '',\n    seniority: list(r.seniority),\n    salaryMin: num(r.salaryMin),\n    salaryMax: num(r.salaryMax),\n    salaryCurrency: r.salaryCurrency || '',\n    salaryPeriod: r.salaryPeriod || '',\n    salaryAnnualMax: num(r.salaryAnnualMax),\n    url,\n    applyUrl: r.applyUrl || url,\n    jobId: r.jobId ? String(r.jobId) : '',\n    isNew: !saved.has(url),\n  } });\n}\nreturn out;"
+      },
+      "id": "b6a665e7-d8aa-56cb-8fbb-6f98f1380559",
+      "name": "Mark new jobs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Jobs",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "postedAt": "={{ $json.postedAt }}",
+            "source": "={{ $json.source }}",
+            "title": "={{ $json.title }}",
+            "company": "={{ $json.company }}",
+            "location": "={{ $json.location }}",
+            "worldwide": "={{ $json.worldwide }}",
+            "employmentType": "={{ $json.employmentType }}",
+            "seniority": "={{ $json.seniority }}",
+            "salaryMin": "={{ $json.salaryMin }}",
+            "salaryMax": "={{ $json.salaryMax }}",
+            "salaryCurrency": "={{ $json.salaryCurrency }}",
+            "salaryPeriod": "={{ $json.salaryPeriod }}",
+            "salaryAnnualMax": "={{ $json.salaryAnnualMax }}",
+            "url": "={{ $json.url }}",
+            "applyUrl": "={{ $json.applyUrl }}",
+            "jobId": "={{ $json.jobId }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postedAt",
+              "displayName": "postedAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "company",
+              "displayName": "company",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "location",
+              "displayName": "location",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "worldwide",
+              "displayName": "worldwide",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "employmentType",
+              "displayName": "employmentType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "seniority",
+              "displayName": "seniority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryMin",
+              "displayName": "salaryMin",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryMax",
+              "displayName": "salaryMax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryCurrency",
+              "displayName": "salaryCurrency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryPeriod",
+              "displayName": "salaryPeriod",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "salaryAnnualMax",
+              "displayName": "salaryAnnualMax",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "applyUrl",
+              "displayName": "applyUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jobId",
+              "displayName": "jobId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "39a0d6e8-2194-5451-9735-b276a0a318de",
+      "name": "Save jobs to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the jobs that are new since the last run.\nconst rows = $('Mark new jobs').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst fmt = (n) => Number(n).toLocaleString('en-US');\nconst pay = (r) => {\n  if (r.salaryAnnualMax === '' || r.salaryAnnualMax === null) return 'pay not listed';\n  const lo = r.salaryMin === '' ? r.salaryMax : r.salaryMin;\n  const range = Number(lo) === Number(r.salaryMax) ? fmt(r.salaryMax) : fmt(lo) + ' to ' + fmt(r.salaryMax);\n  return ((r.salaryCurrency || '') + ' ' + range + ' per ' + (r.salaryPeriod || 'year')).trim();\n};\nconst lines = top.map(r => {\n  const bits = [r.source, r.location].filter(Boolean);\n  if (!r.location) bits.push('location not listed');\n  if (r.worldwide) bits.push('worldwide');\n  if (r.employmentType) bits.push(r.employmentType);\n  bits.push(pay(r));\n  if (r.postedAt) bits.push('posted ' + r.postedAt);\n  return '- *<' + r.url + '|' + r.title + '>* at ' + (r.company || 'company not listed') + '\\n  ' + bits.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Jobs tab.' : '';\nreturn [{ json: { text: rows.length + ' new remote job' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "58023044-010e-5d20-9461-3d1d4a2ab84e",
+      "name": "Write the new-jobs alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "ab33cb21-feac-5a43-968e-849d534c1dc6",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "709ac17d-917f-5c5f-b4d2-31cfbddc74d1",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get remote jobs from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get remote jobs from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved jobs": {
+      "main": [
+        [
+          {
+            "node": "Mark new jobs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new jobs": {
+      "main": [
+        [
+          {
+            "node": "Save jobs to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save jobs to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-jobs alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-jobs alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "afcf2b1a-1c20-534a-8e19-04f01f4abd15",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

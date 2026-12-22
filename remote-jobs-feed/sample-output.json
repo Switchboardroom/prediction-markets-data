@@ -1,0 +1,101 @@
+[
+  {
+    "source": "Himalayas",
+    "jobId": "https://himalayas.app/companies/prima-chefs-inc/jobs/back-end-software-and-database-engineer",
+    "url": "https://himalayas.app/companies/prima-chefs-inc/jobs/back-end-software-and-database-engineer",
+    "applyUrl": "https://himalayas.app/companies/prima-chefs-inc/jobs/back-end-software-and-database-engineer?utm_source=api",
+    "title": "Back-End Software and Database Engineer",
+    "company": "Prima Chefs Inc",
+    "companyLogo": null,
+    "location": "United States",
+    "locationRestrictions": [
+      "United States"
+    ],
+    "worldwide": false,
+    "employmentType": "Full Time",
+    "seniority": [
+      "Mid-level"
+    ],
+    "categories": [
+      "Developer"
+    ],
+    "tags": [
+      "Backend-Engineer",
+      "Database-Engineer",
+      "Software-Engineer",
+      "Cloud-Software-Engineer",
+      "API-Engineer"
+    ],
+    "salaryMin": 120000,
+    "salaryMax": 160000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "year",
+    "salaryAnnualMin": 120000,
+    "salaryAnnualMax": 160000,
+    "postedAt": "2026-12-21T14:35:51.000Z",
+    "expiresAt": "2027-02-19T14:35:50.000Z",
+    "description": "Back-End Software and Database Engineer\n PAY/BENEFITS\n\n- 120k to 160k Annual Salary (based on experience)\n\n- Mostly remote work (with occasional travel; must be based in US)\n\n- Health & Vision Insurance\n\n- 401k Match\n\n- Room for Growth!\n\n ABOUT PRIMA CHEFS & TUCENA\n Prima Chefs, Inc. is redefining ...",
+    "scrapedAt": "2026-12-22T01:03:12.304Z"
+  },
+  {
+    "source": "Arbeitnow",
+    "jobId": "remote-senior-python-backend-engineer-berlin-57472",
+    "url": "https://www.arbeitnow.com/jobs/companies/makersite-gmbh/remote-senior-python-backend-engineer-berlin-57472",
+    "applyUrl": "https://www.arbeitnow.com/jobs/companies/makersite-gmbh/remote-senior-python-backend-engineer-berlin-57472",
+    "title": "Senior Python Backend Engineer (m/f/x)",
+    "company": "Makersite GmbH",
+    "companyLogo": null,
+    "location": "Remote job",
+    "locationRestrictions": [
+      "Remote job"
+    ],
+    "worldwide": false,
+    "employmentType": "Experienced, fulltime permanent",
+    "seniority": [],
+    "categories": [],
+    "tags": [
+      "Technology",
+      "Remote"
+    ],
+    "salaryMin": null,
+    "salaryMax": null,
+    "salaryCurrency": null,
+    "salaryPeriod": null,
+    "salaryAnnualMin": null,
+    "salaryAnnualMax": null,
+    "postedAt": "2026-12-21T15:31:49.000Z",
+    "expiresAt": null,
+    "description": "Job Title: (Senior) Python Engineer (m/f/x) \n Location: EU \n (Remote) \n\n Who You’ll Work For: \n\n At Makersite, we're pioneering the future of sustainable product development and digital collaboration. As a leading platform for product lifecycle management (PLM), we empower companies to make ...",
+    "scrapedAt": "2026-12-22T01:03:12.053Z"
+  },
+  {
+    "source": "Jobicy",
+    "jobId": "170303",
+    "url": "https://jobicy.com/jobs/170303-data-engineer-9",
+    "applyUrl": "https://jobicy.com/jobs/170303-data-engineer-9",
+    "title": "Data Engineer",
+    "company": "Solace",
+    "companyLogo": "https://jobicy.com/data/server-nyc0409/galaxy/mercury/2025/06/4e37a66b-221.png",
+    "location": "USA",
+    "locationRestrictions": [
+      "USA"
+    ],
+    "worldwide": false,
+    "employmentType": "Full-Time",
+    "seniority": [],
+    "categories": [
+      "Data Science & Analytics"
+    ],
+    "tags": [],
+    "salaryMin": 145000,
+    "salaryMax": 195000,
+    "salaryCurrency": "USD",
+    "salaryPeriod": "year",
+    "salaryAnnualMin": 145000,
+    "salaryAnnualMax": 195000,
+    "postedAt": "2026-12-21T10:50:21.000Z",
+    "expiresAt": "2027-01-20T23:59:59.000Z",
+    "description": "About Solace \n\n Healthcare in the U.S. is fundamentally broken. The system is so complex that 88% of U.S. adults do not have the health literacy necessary to navigate it without help. Solace cuts through the red tape of healthcare by pairing patients with expert advocates and giving them the tools ...",
+    "scrapedAt": "2026-12-22T01:03:12.566Z"
+  }
+]
