@@ -1,0 +1,609 @@
+{
+  "name": "NPI Registry lookup: new healthcare providers and clinics by specialty and state to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## NPI Registry lookup: new healthcare providers and clinics by specialty and state to Google Sheets and Slack\n### How it works\nThis workflow runs every Monday and asks the Apify actor moneyroom-data/npi-registry-search for providers in the CMS NPPES NPI Registry. By default: chiropractic organizations in Missouri, up to 200 per run. You choose the specialties, states, cities, ZIP codes and provider type in the Settings node. It compares results with the NPI numbers already in the Providers tab, saves every provider it hasn't saved before (matched on npi, so nobody shows up twice), and posts only the new ones to Slack, with the name, specialty, city, state, NPI and registry link. The registry has no \"added since\" filter, so \"new\" means an NPI your sheet hasn't seen yet.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get providers from Apify\" node.\n2. Make a Google Sheet with a tab named Providers and this header row: firstSeen, npi, providerType, name, credential, primarySpecialty, primaryTaxonomyCode, allSpecialties, address, city, state, postalCode, phone, enumerationDate, lastUpdated, status, registryUrl. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: specialties, states, cities, ZIP codes, provider type, provider limit and cost cap.\n5. Run it once by hand. The first run fills the sheet and posts current matches. Later runs only post providers that weren't in the sheet yet.\n\n### Customization\nAdd cities or ZIP codes to narrow a search. Use providerType individual, organization or any. To check a list of NPI numbers, add npiNumbers to the request body.\n\nCost: about $0.005 per run plus $0.0015 per provider saved. A weekly run that saves 200 providers costs about $0.305.",
+        "width": 560,
+        "height": 960
+      },
+      "id": "86166286-bc91-5d20-b5d9-cd85778a7afd",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet specialties, states, cities, ZIP codes, provider type and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "3634f184-d603-59fa-a205-4588811720e5",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get providers\nRuns the Apify actor and waits for one clean row per NPI.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "3f1526d1-c9a6-53c7-acca-e96acb0ad626",
+      "name": "Section: get providers",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Providers tab and marks providers whose NPI isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "54d9eaf1-1b6e-56da-9c69-297c84c34785",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new providers.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "df40f629-4f09-549a-9f15-27407e2ac6f9",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "0f6e34c5-b96c-5d37-8f09-8c31bf492eb5",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7c514c86-ea50-5f1d-be81-10c589c0f352",
+              "name": "specialties",
+              "value": "Chiropractor",
+              "type": "string"
+            },
+            {
+              "id": "561b69c3-0d3c-5787-a2e9-5b65e9b796c8",
+              "name": "states",
+              "value": "MO",
+              "type": "string"
+            },
+            {
+              "id": "84b3f7a5-5362-5bde-b559-b3f31cf0244d",
+              "name": "cities",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "0e2188e3-2805-56f1-b89a-b7da2c2ec829",
+              "name": "postalCodes",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "26732afa-8822-55c9-b52d-552ed0d5b5d0",
+              "name": "providerType",
+              "value": "organization",
+              "type": "string"
+            },
+            {
+              "id": "a1321d69-7315-5428-beb3-3105213ba547",
+              "name": "maxProviders",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "c5fe8ebd-4681-5389-a7bb-8a80c4699104",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "35403940-7e5c-5933-b385-e5d273201e30",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~npi-registry-search/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ specialties: String($json.specialties || '').split(',').map(s => s.trim()).filter(Boolean), states: String($json.states || '').split(',').map(s => s.trim()).filter(Boolean).map(s => s.toUpperCase()), cities: String($json.cities || '').split(',').map(s => s.trim()).filter(Boolean), postalCodes: String($json.postalCodes || '').split(',').map(s => s.trim()).filter(Boolean), providerType: ['any', 'individual', 'organization'].includes(String($json.providerType || '').trim().toLowerCase()) ? String($json.providerType).trim().toLowerCase() : 'any', maxItems: Number($json.maxProviders) || 200 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "4e982408-dc83-56ab-886b-3cb20b179e62",
+      "name": "Get providers from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Providers",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "1359f715-5fcb-5bda-a01d-4685264d1d03",
+      "name": "Read saved providers",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape this run's providers and mark the ones whose NPI isn't in the Providers tab yet.\nconst saved = new Set(\n  $('Read saved providers').all().map(i => String(i.json.npi || '').trim()).filter(Boolean)\n);\nconst providers = $('Get providers from Apify').all().map(i => i.json).filter(r => r.npi);\nconst list = (v) => Array.isArray(v) ? v.filter(Boolean).join(', ') : (v ?? '');\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of providers) {\n  const npi = String(r.npi).trim();\n  if (seen.has(npi)) continue;\n  seen.add(npi);\n  out.push({ json: {\n    firstSeen: today,\n    npi: npi,\n    providerType: txt(r.providerType),\n    name: txt(r.name),\n    credential: txt(r.credential),\n    primarySpecialty: txt(r.primarySpecialty),\n    primaryTaxonomyCode: txt(r.primaryTaxonomyCode),\n    allSpecialties: list(r.allSpecialties),\n    address: txt(r.address),\n    city: txt(r.city),\n    state: txt(r.state),\n    postalCode: txt(r.postalCode),\n    phone: txt(r.phone),\n    enumerationDate: txt(r.enumerationDate),\n    lastUpdated: txt(r.lastUpdated),\n    status: txt(r.status),\n    registryUrl: txt(r.registryUrl || ('https://npiregistry.cms.hhs.gov/provider-view/' + npi)),\n    isNew: !saved.has(npi),\n  } });\n}\nout.sort((a, b) => String(b.json.enumerationDate).localeCompare(String(a.json.enumerationDate)));\nreturn out;"
+      },
+      "id": "b61d77a3-dcc0-5e3e-b5b5-fb65c798549c",
+      "name": "Mark new providers",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Providers",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "npi": "={{ $json.npi }}",
+            "providerType": "={{ $json.providerType }}",
+            "name": "={{ $json.name }}",
+            "credential": "={{ $json.credential }}",
+            "primarySpecialty": "={{ $json.primarySpecialty }}",
+            "primaryTaxonomyCode": "={{ $json.primaryTaxonomyCode }}",
+            "allSpecialties": "={{ $json.allSpecialties }}",
+            "address": "={{ $json.address }}",
+            "city": "={{ $json.city }}",
+            "state": "={{ $json.state }}",
+            "postalCode": "={{ $json.postalCode }}",
+            "phone": "={{ $json.phone }}",
+            "enumerationDate": "={{ $json.enumerationDate }}",
+            "lastUpdated": "={{ $json.lastUpdated }}",
+            "status": "={{ $json.status }}",
+            "registryUrl": "={{ $json.registryUrl }}"
+          },
+          "matchingColumns": [
+            "npi"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "npi",
+              "displayName": "npi",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "providerType",
+              "displayName": "providerType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "credential",
+              "displayName": "credential",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "primarySpecialty",
+              "displayName": "primarySpecialty",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "primaryTaxonomyCode",
+              "displayName": "primaryTaxonomyCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "allSpecialties",
+              "displayName": "allSpecialties",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postalCode",
+              "displayName": "postalCode",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "phone",
+              "displayName": "phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "enumerationDate",
+              "displayName": "enumerationDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "lastUpdated",
+              "displayName": "lastUpdated",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registryUrl",
+              "displayName": "registryUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "bf7cfeaf-7237-5708-b896-9c64c99dd4a3",
+      "name": "Save providers to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the providers that are new since the last run, newest NPI first.\nconst rows = $('Mark new providers').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = (r.name || 'name not listed') + (r.credential ? ', ' + r.credential : '');\n  const bits = [];\n  if (r.primarySpecialty) bits.push(r.primarySpecialty);\n  if (r.city || r.state) bits.push([r.city, r.state].filter(Boolean).join(', '));\n  bits.push('NPI ' + r.npi);\n  if (r.enumerationDate) bits.push('enumerated ' + r.enumerationDate);\n  const kind = r.providerType ? ' (' + r.providerType + ')' : '';\n  const head = r.registryUrl ? '*<' + r.registryUrl + '|' + who + '>*' : '*' + who + '*';\n  return '- ' + head + kind + '\\n  ' + bits.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Providers tab.' : '';\nreturn [{ json: { text: rows.length + ' new NPI provider' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "35730989-d00c-5c4d-b3fd-276f4a6e6b99",
+      "name": "Write the new-providers alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "be9c0c18-ce09-5665-bca1-0ece6bef797f",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "abd1ee0a-f347-5c01-a94d-7450fa64f06c",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get providers from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get providers from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved providers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved providers": {
+      "main": [
+        [
+          {
+            "node": "Mark new providers",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new providers": {
+      "main": [
+        [
+          {
+            "node": "Save providers to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save providers to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-providers alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-providers alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ebfb60d6-579a-5826-9440-4437eaa879e0",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

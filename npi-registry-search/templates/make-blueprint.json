@@ -1,0 +1,206 @@
+{
+  "name": "NPI Registry lookup: new healthcare providers and clinics by specialty and state to Google Sheets and Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~npi-registry-search/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "100"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "1"
+          }
+        ],
+        "body": "{\"specialties\":[\"Chiropractor\"],\"states\":[\"MO\"],\"providerType\":\"organization\",\"maxItems\":200}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.npi}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION"
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "values": {
+          "0": "{{formatDate(now; \"YYYY-MM-DD\")}}",
+          "1": "{{2.npi}}",
+          "2": "{{2.providerType}}",
+          "3": "{{2.name}}",
+          "4": "{{2.credential}}",
+          "5": "{{2.primarySpecialty}}",
+          "6": "{{2.primaryTaxonomyCode}}",
+          "7": "{{join(2.allSpecialties; \", \")}}",
+          "8": "{{2.address}}",
+          "9": "{{2.city}}",
+          "10": "{{2.state}}",
+          "11": "{{2.postalCode}}",
+          "12": "{{2.phone}}",
+          "13": "{{2.enumerationDate}}",
+          "14": "{{2.lastUpdated}}",
+          "15": "{{2.status}}",
+          "16": "{{2.registryUrl}}"
+        },
+        "sheetId": "Providers",
+        "spreadsheetId": "/YOUR_SPREADSHEET_ID",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New provider only (not in the data store yet)",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "datastore:AddRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.npi}}",
+        "data": {
+          "seenAt": "{{now}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New provider only (not in the data store yet)",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "module": "slack:CreateMessage",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+      },
+      "mapper": {
+        "channelWType": "manualy",
+        "channel": "#YOUR_CHANNEL",
+        "text": "New NPI: *{{ifempty(2.name; \"name not listed\")}}*{{if(2.credential; \", \" + 2.credential; \"\")}} ({{2.providerType}})\n{{ifempty(2.primarySpecialty; \"specialty not listed\")}} | {{2.city}}, {{2.state}} | NPI {{2.npi}}{{if(2.enumerationDate; \" | enumerated \" + 2.enumerationDate; \"\")}}\n{{2.registryUrl}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New provider only (not in the data store yet)",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

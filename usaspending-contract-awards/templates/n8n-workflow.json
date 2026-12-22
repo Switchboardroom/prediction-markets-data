@@ -1,0 +1,668 @@
+{
+  "name": "Federal contract awards tracker: USAspending awards by NAICS and agency to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Federal contract awards tracker: USAspending awards by NAICS and agency to Google Sheets and Slack\n### How it works\nThis workflow runs every morning and asks the Apify actor moneyroom-data/usaspending-contract-awards for federal contract awards newly signed in the last 7 days. By default it looks at NAICS 541330 (engineering services) and 236220 (commercial and institutional building construction), keeps awards of $25,000 or more, and returns up to 100 awards with details. Change the filters in the Settings node. It compares results with the Awards tab, saves every match (matched on url, the USAspending link, which is unique), and posts only awards that weren't there yet to Slack, newest first.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get contract awards from Apify\" node.\n2. Make a Google Sheet with a tab named Awards and this header row: firstSeen, dateSigned, awardId, recipientName, recipientUei, amount, awardingAgency, awardingSubAgency, awardType, naics, naicsDescription, psc, setAside, extentCompeted, numberOfOffers, businessCategories, recipientCity, recipientState, placeOfPerformanceState, parentAwardId, description, url. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to match your market.\n5. Run it once by hand. Later runs only post awards that weren't in the sheet yet.\n\n### Good to know\nAgencies are full names, like Department of Veterans Affairs. Negative amounts are de-obligations, so they're skipped. USAspending usually runs a few days behind, so keep daysBack at 7 or more.\n\nCost: about $0.005 per run plus $0.003 per award with details. 100 awards daily is about $9.15 a month, so run weekly to stay inside the $5 monthly free usage.",
+        "width": 560,
+        "height": 1040
+      },
+      "id": "c89907e0-a424-5da4-942a-787a3aa24c3b",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet NAICS codes, agencies, keywords, states, recipient types, days back, minimum amount and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "096d8429-ade4-51f0-94e6-4121957a04a5",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get contract awards\nRuns the Apify actor and waits for one clean row per award.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "a52e8428-f7f0-5984-a82a-9f67195544a1",
+      "name": "Section: get awards",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Awards tab and marks awards whose USAspending link isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "890cdfa0-a912-53ca-aa1c-3493dcc230f8",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new awards.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "3919aaed-dc2b-5657-916e-fecdab55e60b",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "247f5e2e-283e-559f-aaf6-eb05a0d8be6c",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "8d02764a-0579-597d-aa18-a7af9ac8fc33",
+              "name": "naicsCodes",
+              "value": "541330, 236220",
+              "type": "string"
+            },
+            {
+              "id": "f83b34ce-4ced-5fab-8e77-d55b58088afd",
+              "name": "awardingAgencies",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "44240e1e-1a5b-5f0f-bcbe-b9617ee7f2a4",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "6a2cbfd3-a073-55b2-8185-26978a644968",
+              "name": "recipientStates",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "313dfade-feca-5495-97c2-b89730b2eee8",
+              "name": "recipientTypes",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "5c342f29-9fd9-5fb9-89b8-2cb5483e2b2d",
+              "name": "signedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "d4f901dd-fa15-5a8f-8dbc-7634e2c3aac8",
+              "name": "minAmount",
+              "value": 25000,
+              "type": "number"
+            },
+            {
+              "id": "0cbc0490-3e3d-5aa6-b6d9-aeed3c8eb629",
+              "name": "maxAwards",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "8a2f2d34-69f2-5ddf-b2a7-6995122522bb",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e261c624-dfa7-57af-9964-9e8056b988b1",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~usaspending-contract-awards/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ awardType: 'contracts', naicsCodes: String($json.naicsCodes || '').split(',').map(s => s.trim()).filter(Boolean), awardingAgencies: String($json.awardingAgencies || '').split(',').map(s => s.trim()).filter(Boolean), keywords: String($json.keywords || '').split(',').map(s => s.trim()).filter(Boolean), recipientStates: String($json.recipientStates || '').split(',').map(s => s.trim()).filter(Boolean), recipientTypes: String($json.recipientTypes || '').split(',').map(s => s.trim()).filter(Boolean), signedWithinDays: Number($json.signedWithinDays) || 7, minAmount: Number($json.minAmount) || 0, includeDetails: true, maxItems: Number($json.maxAwards) || 100 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "790ba932-bbca-5941-a478-151a26a757e4",
+      "name": "Get contract awards from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Awards",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "4cefa030-5e70-5a55-8c9b-6274f8917bda",
+      "name": "Read saved awards",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's awards and mark the ones whose USAspending link isn't in the Awards tab yet.\n// The link holds USAspending's generated_internal_id, which is unique. Award ID alone can repeat.\nconst saved = new Set(\n  $('Read saved awards').all().map(i => String(i.json.url || '').trim()).filter(Boolean)\n);\nconst awards = $('Get contract awards from Apify').all().map(i => i.json).filter(r => r.awardId || r.url);\nconst list = (v) => Array.isArray(v) ? v.filter(Boolean).join(', ') : (v ?? '');\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst key = (r) => String(r.url || r.awardId || '').trim();\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of awards) {\n  const k = key(r);\n  if (!k || seen.has(k)) continue;\n  if (typeof r.amount === 'number' && r.amount < 0) continue; // de-obligation, not a new award\n  seen.add(k);\n  out.push({ json: {\n    firstSeen: today,\n    dateSigned: txt(r.dateSigned),\n    awardId: txt(r.awardId),\n    recipientName: txt(r.recipientName),\n    recipientUei: txt(r.recipientUei),\n    amount: (r.amount === null || r.amount === undefined) ? '' : r.amount,\n    awardingAgency: txt(r.awardingAgency),\n    awardingSubAgency: txt(r.awardingSubAgency),\n    awardType: txt(r.awardType),\n    naics: txt(r.naics),\n    naicsDescription: txt(r.naicsDescription),\n    psc: txt(r.psc),\n    setAside: txt(r.setAside),\n    extentCompeted: txt(r.extentCompeted),\n    numberOfOffers: (r.numberOfOffers === null || r.numberOfOffers === undefined) ? '' : r.numberOfOffers,\n    businessCategories: list(r.businessCategories),\n    recipientCity: txt(r.recipientCity),\n    recipientState: txt(r.recipientState),\n    placeOfPerformanceState: txt(r.placeOfPerformanceState),\n    parentAwardId: txt(r.parentAwardId),\n    description: txt(r.description).replace(/\\s+/g, ' ').trim(),\n    url: txt(r.url),\n    _key: k,\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => String(b.json.dateSigned).localeCompare(String(a.json.dateSigned)));\nreturn out;"
+      },
+      "id": "7703e8db-7a1a-5b4f-a7c6-63982413cbe8",
+      "name": "Mark new awards",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Awards",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "dateSigned": "={{ $json.dateSigned }}",
+            "awardId": "={{ $json.awardId }}",
+            "recipientName": "={{ $json.recipientName }}",
+            "recipientUei": "={{ $json.recipientUei }}",
+            "amount": "={{ $json.amount }}",
+            "awardingAgency": "={{ $json.awardingAgency }}",
+            "awardingSubAgency": "={{ $json.awardingSubAgency }}",
+            "awardType": "={{ $json.awardType }}",
+            "naics": "={{ $json.naics }}",
+            "naicsDescription": "={{ $json.naicsDescription }}",
+            "psc": "={{ $json.psc }}",
+            "setAside": "={{ $json.setAside }}",
+            "extentCompeted": "={{ $json.extentCompeted }}",
+            "numberOfOffers": "={{ $json.numberOfOffers }}",
+            "businessCategories": "={{ $json.businessCategories }}",
+            "recipientCity": "={{ $json.recipientCity }}",
+            "recipientState": "={{ $json.recipientState }}",
+            "placeOfPerformanceState": "={{ $json.placeOfPerformanceState }}",
+            "parentAwardId": "={{ $json.parentAwardId }}",
+            "description": "={{ $json.description }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "url"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "dateSigned",
+              "displayName": "dateSigned",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardId",
+              "displayName": "awardId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recipientName",
+              "displayName": "recipientName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recipientUei",
+              "displayName": "recipientUei",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "amount",
+              "displayName": "amount",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardingAgency",
+              "displayName": "awardingAgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardingSubAgency",
+              "displayName": "awardingSubAgency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardType",
+              "displayName": "awardType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "naics",
+              "displayName": "naics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "naicsDescription",
+              "displayName": "naicsDescription",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "psc",
+              "displayName": "psc",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "setAside",
+              "displayName": "setAside",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "extentCompeted",
+              "displayName": "extentCompeted",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "numberOfOffers",
+              "displayName": "numberOfOffers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessCategories",
+              "displayName": "businessCategories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recipientCity",
+              "displayName": "recipientCity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "recipientState",
+              "displayName": "recipientState",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "placeOfPerformanceState",
+              "displayName": "placeOfPerformanceState",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "parentAwardId",
+              "displayName": "parentAwardId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "f70ca9a0-6da8-5fc0-b351-b8e231fb7634",
+      "name": "Save awards to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the awards that are new since the last run, newest first.\nconst rows = $('Mark new awards').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst money = (v) => (v === '' || v === null || v === undefined) ? 'amount not listed'\n  : '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 });\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = r.recipientName || 'winner not listed';\n  const head = r.url ? '*<' + r.url + '|' + who + '>*' : '*' + who + '*';\n  const bits = [money(r.amount)];\n  if (r.awardingAgency) bits.push(r.awardingAgency);\n  if (r.dateSigned) bits.push('signed ' + r.dateSigned);\n  if (r.naics) bits.push('NAICS ' + r.naics);\n  if (r.awardId) bits.push(r.awardId);\n  const extra = [];\n  if (r.setAside) extra.push(r.setAside.toLowerCase());\n  if (r.numberOfOffers !== '' && r.numberOfOffers !== undefined) extra.push(r.numberOfOffers + ' offer' + (Number(r.numberOfOffers) === 1 ? '' : 's'));\n  const place = [r.recipientCity, r.recipientState].filter(Boolean).join(', ');\n  if (place) extra.push(place);\n  return '- ' + head + '\\n  ' + bits.join(' | ') + (extra.length ? '\\n  ' + extra.join(' | ') : '');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Awards tab.' : '';\nreturn [{ json: { text: rows.length + ' new federal contract award' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "b775ce35-ef5f-568a-839f-29a7348b5087",
+      "name": "Write the new-awards alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "ac03d9f2-fb8b-5de3-8a64-470236a39a28",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "55122e84-5a30-5506-9125-76208d3b60d4",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get contract awards from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get contract awards from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved awards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved awards": {
+      "main": [
+        [
+          {
+            "node": "Mark new awards",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new awards": {
+      "main": [
+        [
+          {
+            "node": "Save awards to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save awards to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-awards alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-awards alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5ebe1c5b-728e-582a-a6d5-648879f98fc7",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
