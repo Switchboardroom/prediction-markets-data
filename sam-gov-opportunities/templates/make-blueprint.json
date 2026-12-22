@@ -1,0 +1,178 @@
+{
+  "name": "New SAM.gov opportunities by NAICS and set-aside to Google Sheets and Slack",
+  "flow": [
+    {
+      "id": 1,
+      "module": "apify:apifyApiCall",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "url": "/v2/acts/moneyroom-data~sam-gov-opportunities/run-sync-get-dataset-items",
+        "method": "POST",
+        "headers": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "qs": [
+          {
+            "key": "timeout",
+            "value": "100"
+          },
+          {
+            "key": "maxTotalChargeUsd",
+            "value": "1"
+          }
+        ],
+        "body": "{\"naicsCodes\":[\"561720\"],\"setAsides\":[\"SBA\",\"8A\",\"WOSB\",\"SDVOSBC\"],\"postedWithinDays\":2,\"responseDeadlineAfterToday\":true,\"includeDetails\":true,\"includeDescription\":false,\"includeAttachments\":false,\"maxItems\":100}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 0,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "module": "builtin:BasicFeeder",
+      "version": 1,
+      "parameters": {},
+      "mapper": {
+        "array": "{{1.body}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 300,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "module": "datastore:ExistRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.noticeId}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 600,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 4,
+      "module": "google-sheets:addRow",
+      "version": 2,
+      "parameters": {
+        "__IMTCONN__": "YOUR_GOOGLE_CONNECTION"
+      },
+      "mapper": {
+        "from": "drive",
+        "mode": "select",
+        "values": {
+          "0": "{{2.noticeId}}",
+          "1": "{{2.title}}",
+          "2": "{{2.noticeType}}",
+          "3": "{{formatDate(2.postedDate; \"YYYY-MM-DD\")}}",
+          "4": "{{2.responseDeadline}}",
+          "5": "{{2.agency}}",
+          "6": "{{2.office}}",
+          "7": "{{2.primaryNaics}}",
+          "8": "{{2.setAside}}",
+          "9": "{{2.placeOfPerformanceState}}",
+          "10": "{{2.contacts[1].name}}",
+          "11": "{{2.contacts[1].email}}",
+          "12": "{{2.url}}"
+        },
+        "sheetId": "Bids",
+        "spreadsheetId": "/YOUR_SPREADSHEET_ID",
+        "includesHeaders": true,
+        "insertDataOption": "INSERT_ROWS",
+        "valueInputOption": "USER_ENTERED",
+        "insertUnformatted": false
+      },
+      "metadata": {
+        "designer": {
+          "x": 900,
+          "y": 0
+        }
+      },
+      "filter": {
+        "name": "New notice only",
+        "conditions": [
+          [
+            {
+              "a": "{{3.exist}}",
+              "o": "boolean:equal",
+              "b": "false"
+            }
+          ]
+        ]
+      }
+    },
+    {
+      "id": 5,
+      "module": "datastore:AddRecord",
+      "version": 1,
+      "parameters": {
+        "datastore": "YOUR_DATA_STORE"
+      },
+      "mapper": {
+        "key": "{{2.noticeId}}",
+        "data": {
+          "seenAt": "{{now}}"
+        }
+      },
+      "metadata": {
+        "designer": {
+          "x": 1200,
+          "y": 0
+        }
+      }
+    },
+    {
+      "id": 6,
+      "module": "slack:CreateMessage",
+      "version": 4,
+      "parameters": {
+        "__IMTCONN__": "YOUR_SLACK_CONNECTION"
+      },
+      "mapper": {
+        "channelWType": "manualy",
+        "channel": "#YOUR_CHANNEL",
+        "text": "New SAM.gov notice: *{{2.title}}*\n{{2.agency}} | NAICS {{2.primaryNaics}} | {{ifempty(2.setAside; \"no set-aside\")}}\nDue: {{ifempty(2.responseDeadline; \"not listed\")}}\n{{2.url}}"
+      },
+      "metadata": {
+        "designer": {
+          "x": 1500,
+          "y": 0
+        }
+      }
+    }
+  ],
+  "metadata": {
+    "instant": false,
+    "version": 1,
+    "scenario": {
+      "roomForMore": true,
+      "confidential": false,
+      "dlq": false,
+      "dataloss": false,
+      "autoCommit": true,
+      "autoCommitTriggerLast": true,
+      "maxErrors": 3,
+      "sequential": true,
+      "freshVariables": false
+    },
+    "designer": {
+      "orphans": []
+    }
+  }
+}

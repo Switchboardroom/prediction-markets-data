@@ -1,0 +1,225 @@
+[
+  {
+    "noticeId": "6f1982b589584d1981686024b66c446b",
+    "url": "https://sam.gov/opp/6f1982b589584d1981686024b66c446b/view",
+    "title": "Janitorial Services",
+    "solicitationNumber": "124PSA27Q0076",
+    "noticeType": "Combined Synopsis/Solicitation",
+    "noticeTypeCode": "k",
+    "postedDate": "2026-12-21T17:43:06+00:00",
+    "modifiedDate": "2026-12-21T17:43:06+00:00",
+    "responseDeadline": "2026-12-29T17:00:00-05:00",
+    "responseTimeZone": "America/New_York",
+    "department": "AGRICULTURE, DEPARTMENT OF",
+    "agency": "USDA, DEPARTMENTAL ADMINISTRATION",
+    "office": "OCP SERVICE AND SUPPLY DIV",
+    "officeCode": "124PSA",
+    "officeCity": "Kansas City",
+    "officeState": "MO",
+    "officeZip": "64108",
+    "isCanceled": false,
+    "parentNoticeId": null,
+    "awardeeName": null,
+    "awardeeUei": null,
+    "naicsCodes": [
+      "561720"
+    ],
+    "primaryNaics": "561720",
+    "pscCode": "S201",
+    "setAsideCode": "SBA",
+    "setAside": "Total Small Business Set-Aside",
+    "placeOfPerformanceCity": "New Holland",
+    "placeOfPerformanceState": "PA",
+    "placeOfPerformanceZip": "17557",
+    "placeOfPerformanceCountry": "USA",
+    "contacts": [
+      {
+        "type": "primary",
+        "name": "[name masked]",
+        "title": null,
+        "email": "[email masked]",
+        "phone": null
+      }
+    ],
+    "awardNumber": null,
+    "awardDate": null,
+    "awardAmount": null,
+    "archiveDate": "2027-01-13",
+    "description": "Description -. \n\nThis is a combined synopsis/solicitation for commercial items prepared in accordance with the format in FAR Part 12.  This announcement constitutes the only solicitation.  Quotations are being requested and a separate written solicitation will not be issued. \n\nSolicitation number 124PSA27Q0076 is issued as a Request for Quotation (RFQ) for weekly janitorial services on Fridays aft... [shortened for this sample]",
+    "attachments": [
+      {
+        "name": "RFQ 124PSA27Q0076.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/bcfb8c6987414e0f9e23cea8ea4bf979/download",
+        "sizeBytes": 1451163,
+        "postedDate": "2026-12-21T17:43:06.236631+00:00"
+      }
+    ]
+  },
+  {
+    "noticeId": "4b7bdd86b6cd45d4931d52195a663d2f",
+    "url": "https://sam.gov/opp/4b7bdd86b6cd45d4931d52195a663d2f/view",
+    "title": "Dayton National Cemetery Janitorial Services",
+    "solicitationNumber": "36C78626Q50258",
+    "noticeType": "Combined Synopsis/Solicitation",
+    "noticeTypeCode": "k",
+    "postedDate": "2026-12-21T19:46:41+00:00",
+    "modifiedDate": "2026-12-21T19:46:41+00:00",
+    "responseDeadline": "2027-01-04T16:30:00-05:00",
+    "responseTimeZone": "America/New_York",
+    "department": "VETERANS AFFAIRS, DEPARTMENT OF",
+    "agency": "VETERANS AFFAIRS, DEPARTMENT OF",
+    "office": "NATIONAL CEMETERY ADMIN (36C786)",
+    "officeCode": "36C786",
+    "officeCity": "QUANTICO",
+    "officeState": "VA",
+    "officeZip": "22134",
+    "isCanceled": false,
+    "parentNoticeId": "1274c861d09945a6905f72a50aa1bea4",
+    "awardeeName": null,
+    "awardeeUei": null,
+    "naicsCodes": [
+      "561720"
+    ],
+    "primaryNaics": "561720",
+    "pscCode": "S201",
+    "setAsideCode": "SDVOSBC",
+    "setAside": "Service-Disabled Veteran-Owned Small Business Set-Aside",
+    "placeOfPerformanceCity": "Dayton",
+    "placeOfPerformanceState": "OH",
+    "placeOfPerformanceZip": "45428",
+    "placeOfPerformanceCountry": "USA",
+    "contacts": [
+      {
+        "type": "primary",
+        "name": "[name masked]",
+        "title": null,
+        "email": "[email masked]",
+        "phone": "[phone masked]"
+      }
+    ],
+    "awardNumber": null,
+    "awardDate": null,
+    "awardAmount": null,
+    "archiveDate": "2027-01-30",
+    "description": "The Department of Veterans Affairs, National Cemetery Administration (NCA) requires janitorial services to be performed at Dayton National Cemetery. Services include routine cleaning of applicable facilities, providing all labor, supervision, supplies, and equipment IAW Statement of work. \n\nAddress: \n\nDayton National Cemetery\n\n4400 W. Third Street\n\nDayton, Ohio 45428\n\n937-262-2115\n\nOfferors must b... [shortened for this sample]",
+    "attachments": [
+      {
+        "name": "Combined Synopsis Solicitation 36C78626Q50258 Dayton Janitorial.docx",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/cc56d787dad34d7ba89959475139710a/download",
+        "sizeBytes": 80810,
+        "postedDate": "2026-12-21T19:46:41.382006+00:00"
+      },
+      {
+        "name": "Attachment A - Dayton Janitorial SOW.docx",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/b8de703bd56140c1833e02ffa41a58f9/download",
+        "sizeBytes": 3415211,
+        "postedDate": "2026-12-21T18:21:02.371232+00:00"
+      },
+      {
+        "name": "Attachment B - Price Schedule - Dayton Janitorial Services.xlsx",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/c80ad0ed338648d3a59ed4c4cb06d991/download",
+        "sizeBytes": 15380,
+        "postedDate": "2026-12-21T18:21:02.371232+00:00"
+      },
+      {
+        "name": "Attachment C - Wage Determinations.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/ec3f3ecbac0b4e3f985c8ef21b266275/download",
+        "sizeBytes": 3542894,
+        "postedDate": "2026-12-21T18:21:02.371232+00:00"
+      }
+    ]
+  },
+  {
+    "noticeId": "0a1cb53ccf8c4824bfad77625fce81f2",
+    "url": "https://sam.gov/opp/0a1cb53ccf8c4824bfad77625fce81f2/view",
+    "title": "Gavins Point Admin/Visitor Center Cleaning Contract",
+    "solicitationNumber": "W9128F27QA018",
+    "noticeType": "Solicitation",
+    "noticeTypeCode": "o",
+    "postedDate": "2026-12-21T15:15:24+00:00",
+    "modifiedDate": "2026-12-21T15:15:24+00:00",
+    "responseDeadline": "2027-01-14T14:00:00-06:00",
+    "responseTimeZone": "America/Chicago",
+    "department": "DEPT OF DEFENSE",
+    "agency": "DEPT OF THE ARMY",
+    "office": "W071 ENDIST OMAHA",
+    "officeCode": "W9128F",
+    "officeCity": "OMAHA",
+    "officeState": "NE",
+    "officeZip": "68102-4901",
+    "isCanceled": false,
+    "parentNoticeId": "ff0893d1f2af40fe9a1eb60aa42e3df1",
+    "awardeeName": null,
+    "awardeeUei": null,
+    "naicsCodes": [
+      "561720"
+    ],
+    "primaryNaics": "561720",
+    "pscCode": "S201",
+    "setAsideCode": "SBA",
+    "setAside": "Total Small Business Set-Aside",
+    "placeOfPerformanceCity": "Yankton",
+    "placeOfPerformanceState": "SD",
+    "placeOfPerformanceZip": "57078",
+    "placeOfPerformanceCountry": "USA",
+    "contacts": [
+      {
+        "type": "primary",
+        "name": "[name masked]",
+        "title": null,
+        "email": "[email masked]",
+        "phone": "[phone masked]"
+      },
+      {
+        "type": "secondary",
+        "name": "[name masked]",
+        "title": null,
+        "email": "[email masked]",
+        "phone": null
+      }
+    ],
+    "awardNumber": null,
+    "awardDate": null,
+    "awardAmount": null,
+    "archiveDate": "2027-01-29",
+    "description": "QUESTIONS AND ANSWERS 2 POSTED. 12.21.2026\n\n**********************************************************************\n\nAMENDMENT 0001 AND QUESTIONS AND ANSWERS POSTED.\n\n**********************************************************************\n\nGavins Point Project requires facility cleaning services in Corps managed recreation areas and administration areas located near Yankton, South Dakota, 57078.",
+    "attachments": [
+      {
+        "name": "W9128F27QA018 Questions and Answers 2.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/80646528ff164ce8a31023be40d52c42/download",
+        "sizeBytes": 67693,
+        "postedDate": "2026-12-21T15:15:24.328227+00:00"
+      },
+      {
+        "name": "Solicitation Amendment W9128F27QA0180001 SF 30.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/57b3b9bcc0ea4c389cd58d6b0d79516c/download",
+        "sizeBytes": 4006319,
+        "postedDate": "2026-12-17T21:05:07.690621+00:00"
+      },
+      {
+        "name": "Performance Work Statement-GP ADMIN 2027-2031.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/92864f281c01434a8a0c4886dbf8ba86/download",
+        "sizeBytes": 303661,
+        "postedDate": "2026-12-17T21:05:07.690621+00:00"
+      },
+      {
+        "name": "W9128F27QA018 Questions and Answers.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/7932a2e72ce04a73bcb633581d7ba3a6/download",
+        "sizeBytes": 61855,
+        "postedDate": "2026-12-17T21:05:07.690621+00:00"
+      },
+      {
+        "name": "Solicitation - W9128F27QA018.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/3ff1e895600843a4afd179e3ccb51be3/download",
+        "sizeBytes": 3378119,
+        "postedDate": "2026-12-15T19:54:28.944+00:00"
+      },
+      {
+        "name": "Service Contract Act Wage Determination- 2015-5361 12.11.2026.pdf",
+        "url": "https://sam.gov/api/prod/opps/v3/opportunities/resources/files/9005f992821249b1b09d4b70b7cb9f5e/download",
+        "sizeBytes": 74151,
+        "postedDate": "2026-12-15T19:54:28.944+00:00"
+      }
+    ]
+  }
+]

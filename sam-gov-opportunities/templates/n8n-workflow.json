@@ -1,0 +1,576 @@
+{
+  "name": "SAM.gov bid alerts by NAICS and set-aside to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SAM.gov bid alerts by NAICS and set-aside\n### How it works\nEvery morning this workflow asks the Apify actor moneyroom-data/sam-gov-opportunities for recent SAM.gov contract opportunities that match your NAICS codes and set-asides. It saves every match to a Google Sheet, matched on noticeId so a notice never shows up twice. Then it compares the results with the notice IDs already in the sheet and posts only the new ones to Slack, with the agency, NAICS code, set-aside, due date and link.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get SAM.gov notices from Apify\" node.\n2. Make a Google Sheet with a tab named Bids and this header row: noticeId, title, solicitationNumber, noticeType, postedDate, responseDeadline, agency, office, naics, setAside, state, contactName, contactEmail, url. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: NAICS codes, set-aside codes, keywords, states, how many days back, the notice limit and the cost cap.\n5. Run it once by hand. The first run fills the sheet and posts the current matches, so you start with a full list. Later runs only post notices that weren't in the sheet yet.\n\n### Customization\nSwap Slack for email, remove the set-aside filter to see every notice in your NAICS codes, or add a second sheet for notices you plan to bid on.\n\nCost: about $0.005 per run plus $0.003 per notice with details on your Apify account, so 30 notices cost about $0.10. The cap in Settings stops any single run. The actor is made by the template author.",
+        "width": 560,
+        "height": 820
+      },
+      "id": "6ecd3274-6940-5250-8152-3393cab4a167",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet NAICS codes, set-asides, keywords, states and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "48eb1100-29af-5ff4-8199-e8f9d603d321",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get recent notices\nRuns the Apify actor and waits for the table.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "5639c653-3960-5315-b8b1-6ff359a62637",
+      "name": "Section: get notices",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the sheet and marks notices that are not saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "408b2069-c0f8-5ef6-a9ff-ec5c248d3c17",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new notices.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "b659bd5c-5f9d-5e95-89fe-f277998a7e30",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "37121d1f-7c65-52dd-88db-418ff55905ab",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "88df7d1d-1379-571c-befc-a26ce0401975",
+              "name": "naicsCodes",
+              "value": "561720",
+              "type": "string"
+            },
+            {
+              "id": "321b7daf-bbf9-547d-aab7-6ff2c8ed5ed7",
+              "name": "setAsides",
+              "value": "SBA,8A,WOSB,SDVOSBC",
+              "type": "string"
+            },
+            {
+              "id": "3b56f6ab-9e8d-592f-8631-b8b44aef4363",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "678bab48-d26b-5383-be89-9862074bfd97",
+              "name": "states",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "eaecfc60-fe45-5d8e-9cb5-b9e8f9102fdf",
+              "name": "postedWithinDays",
+              "value": 2,
+              "type": "number"
+            },
+            {
+              "id": "059f0563-d10f-5518-b20e-a0bd8a74c42d",
+              "name": "maxNotices",
+              "value": 100,
+              "type": "number"
+            },
+            {
+              "id": "2af09c4b-53ea-536b-b2fe-e854570c4129",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f501b70-9541-5761-acac-28bdb2bdad3a",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~sam-gov-opportunities/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ keywords: $json.keywords || undefined, naicsCodes: $json.naicsCodes.split(',').map(s => s.trim()).filter(Boolean), setAsides: $json.setAsides.split(',').map(s => s.trim()).filter(Boolean), placeOfPerformanceStates: $json.states.split(',').map(s => s.trim().toUpperCase()).filter(Boolean), postedWithinDays: Number($json.postedWithinDays), responseDeadlineAfterToday: true, includeDetails: true, includeDescription: false, includeAttachments: false, maxItems: Number($json.maxNotices) }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "5b2d98da-d18f-5879-8386-b88056d98d63",
+      "name": "Get SAM.gov notices from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bids",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "543b9bc5-6249-5260-858b-d1849c550ed2",
+      "name": "Read saved notices",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "alwaysOutputData": true,
+      "executeOnce": true,
+      "position": [
+        1340,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's notices and mark the ones that aren't in the sheet yet.\nconst saved = new Set(\n  $input.all().map(i => String(i.json.noticeId || '').trim()).filter(Boolean)\n);\nconst notices = $('Get SAM.gov notices from Apify').all().map(i => i.json).filter(r => r.noticeId);\nconst seen = new Set();\nconst out = [];\nfor (const r of notices) {\n  if (seen.has(r.noticeId)) continue;\n  seen.add(r.noticeId);\n  const contact = (r.contacts && r.contacts[0]) || {};\n  out.push({ json: {\n    noticeId: r.noticeId,\n    title: r.title || '',\n    solicitationNumber: r.solicitationNumber || '',\n    noticeType: r.noticeType || '',\n    postedDate: (r.postedDate || '').slice(0, 10),\n    responseDeadline: r.responseDeadline || '',\n    agency: r.agency || r.department || '',\n    office: r.office || '',\n    naics: r.primaryNaics || '',\n    setAside: r.setAside || '',\n    state: r.placeOfPerformanceState || '',\n    contactName: contact.name || '',\n    contactEmail: contact.email || '',\n    url: r.url || '',\n    isNew: !saved.has(r.noticeId),\n  } });\n}\nreturn out;"
+      },
+      "id": "bf03ceda-6629-5dc0-b825-d2bd8d98c4fd",
+      "name": "Mark new notices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1560,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Bids",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "noticeId": "={{ $json.noticeId }}",
+            "title": "={{ $json.title }}",
+            "solicitationNumber": "={{ $json.solicitationNumber }}",
+            "noticeType": "={{ $json.noticeType }}",
+            "postedDate": "={{ $json.postedDate }}",
+            "responseDeadline": "={{ $json.responseDeadline }}",
+            "agency": "={{ $json.agency }}",
+            "office": "={{ $json.office }}",
+            "naics": "={{ $json.naics }}",
+            "setAside": "={{ $json.setAside }}",
+            "state": "={{ $json.state }}",
+            "contactName": "={{ $json.contactName }}",
+            "contactEmail": "={{ $json.contactEmail }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "noticeId"
+          ],
+          "schema": [
+            {
+              "id": "noticeId",
+              "displayName": "noticeId",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "solicitationNumber",
+              "displayName": "solicitationNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "noticeType",
+              "displayName": "noticeType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postedDate",
+              "displayName": "postedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "responseDeadline",
+              "displayName": "responseDeadline",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agency",
+              "displayName": "agency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "office",
+              "displayName": "office",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "naics",
+              "displayName": "naics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "setAside",
+              "displayName": "setAside",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contactName",
+              "displayName": "contactName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contactEmail",
+              "displayName": "contactEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "490f09d9-6ab5-528c-af9b-18546efb3b07",
+      "name": "Save notices to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the notices that are new since the last run.\nconst rows = $('Mark new notices').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => `- *${r.title}*\\n  ${r.agency}${r.office ? ' / ' + r.office : ''} | NAICS ${r.naics || 'n/a'} | ${r.setAside || 'no set-aside'} | due ${r.responseDeadline ? r.responseDeadline.slice(0, 10) : 'not listed'} <${r.url}|open>`);\nconst more = rows.length > top.length ? `\\nAnd ${rows.length - top.length} more are in your Bids tab.` : '';\nreturn [{ json: { text: `${rows.length} new SAM.gov notice${rows.length === 1 ? '' : 's'}:\\n${lines.join('\\n')}${more}` } }];"
+      },
+      "id": "38522b61-8b83-50fb-8eb4-79f65a787071",
+      "name": "Write the new-notices alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "740f34e8-6e2b-5004-8c93-d26ad09fe04f",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "a406a26f-f2d5-52e7-ab9d-99807baf0968",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get SAM.gov notices from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get SAM.gov notices from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved notices": {
+      "main": [
+        [
+          {
+            "node": "Mark new notices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new notices": {
+      "main": [
+        [
+          {
+            "node": "Save notices to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save notices to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-notices alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-notices alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "96f9bf9a-f24e-5e3c-9054-385f9d88a635",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
