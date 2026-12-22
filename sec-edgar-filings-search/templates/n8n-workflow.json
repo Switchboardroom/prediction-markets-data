@@ -1,0 +1,570 @@
+{
+  "name": "Daily SEC EDGAR filing alert: 8-K, 10-K, 10-Q and Form 4 filings to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Daily SEC EDGAR filing alert: 8-K, 10-K, 10-Q and Form 4 filings to Google Sheets and Slack\n### How it works\nThis workflow runs every morning and asks the Apify actor moneyroom-data/sec-edgar-filings-search for SEC filings. By default it looks for 8-K filings from the last 3 days that mention \"acquisition\", one row per filing. You choose the search words, form types, company CIK numbers and how many days back in the Settings node. It compares results with the accession numbers in the Filings tab, saves every match (matched on accessionNumber, so no filing shows up twice), and posts only filings that weren't there yet to Slack, with the form, company, ticker, filed date and link.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get SEC filings from Apify\" node.\n2. Make a Google Sheet with a tab named Filings and this header row: firstSeen, filedDate, form, companyName, ticker, otherFilers, cik, businessLocation, businessState, sic, matchedDocumentType, accessionNumber, documentUrl, filingIndexUrl. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: search words, form types, company CIKs, days back, filing limit and cost cap.\n5. Run it once by hand. The first run fills the sheet and posts current matches. Later runs only post filings that weren't in the sheet yet.\n\n### Customization\nTo watch a few companies, put their CIK numbers in companyCiks and clear the search words. For Form D details, add those options in the request body.\n\nCost: about $0.005 per run plus $0.002 per filing saved. A daily run that saves 50 filings costs about $0.105.",
+        "width": 560,
+        "height": 900
+      },
+      "id": "0531b805-9577-58dc-b8d5-bac72efe9c64",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet search words, form types, company CIKs, days back and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "23af425f-3688-5bdc-8a7c-243861606cf1",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get SEC filings\nRuns the Apify actor and waits for one clean row per filing.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "5b2d1602-4a7a-5a59-a3d7-7e17b04fd790",
+      "name": "Section: get filings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Filings tab and marks filings whose accession number isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "7c47e920-bc04-575c-82b8-5a24e673f73f",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new filings.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "a82d928c-c67c-5d47-99ae-8a4c1ac89c16",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "66b7b20d-2019-51d8-bda5-500a51cdac4c",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c1d3f2d5-7254-5fb4-8882-83a2a0b77715",
+              "name": "searchWords",
+              "value": "\"acquisition\"",
+              "type": "string"
+            },
+            {
+              "id": "7b94c0ec-92e6-5fc4-a3dd-7f4402a535d6",
+              "name": "forms",
+              "value": "8-K",
+              "type": "string"
+            },
+            {
+              "id": "f4bf3943-8599-525d-aaeb-587cb0bab063",
+              "name": "companyCiks",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "d7133c39-f583-5a5d-8586-53efa38f8de9",
+              "name": "filedWithinDays",
+              "value": 3,
+              "type": "number"
+            },
+            {
+              "id": "77478f9b-4c6d-58e3-bdad-8b7634f179ac",
+              "name": "maxFilings",
+              "value": 200,
+              "type": "number"
+            },
+            {
+              "id": "1cbeb807-5792-5199-8315-bab39160061c",
+              "name": "maxCostUsd",
+              "value": 1,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b3bdd48e-a7bc-51e6-adf0-3e7fda1736c0",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~sec-edgar-filings-search/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: String($json.searchWords || '').trim(), forms: String($json.forms || '').split(',').map(s => s.trim()).filter(Boolean), ciks: String($json.companyCiks || '').split(',').map(s => s.trim()).filter(Boolean), filedWithinDays: Number($json.filedWithinDays) || 0, onePerFiling: true, maxItems: Number($json.maxFilings) || 200 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "a9468f6b-9f71-5373-a50e-3e735dcde2a2",
+      "name": "Get SEC filings from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Filings",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "16f1ad42-3e43-5cde-9d13-656c1b2f49e2",
+      "name": "Read saved filings",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's filings and mark the ones whose accession number isn't in the Filings tab yet.\nconst saved = new Set(\n  $('Read saved filings').all().map(i => String(i.json.accessionNumber || '').trim()).filter(Boolean)\n);\nconst filings = $('Get SEC filings from Apify').all().map(i => i.json).filter(r => r.accessionNumber);\nconst list = (v) => Array.isArray(v) ? v.filter(Boolean).join(', ') : (v ?? '');\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of filings) {\n  const acc = String(r.accessionNumber).trim();\n  if (seen.has(acc)) continue;\n  seen.add(acc);\n  out.push({ json: {\n    firstSeen: today,\n    filedDate: txt(r.filedDate),\n    form: txt(r.form),\n    companyName: txt(r.companyName),\n    ticker: txt(r.ticker),\n    otherFilers: list(r.otherFilers),\n    cik: txt(r.cik),\n    businessLocation: txt(r.businessLocation),\n    businessState: txt(r.businessState),\n    sic: txt(r.sic),\n    matchedDocumentType: txt(r.matchedDocumentType),\n    accessionNumber: acc,\n    documentUrl: txt(r.documentUrl),\n    filingIndexUrl: txt(r.filingIndexUrl || r.documentUrl),\n    isNew: !saved.has(acc),\n  } });\n}\nout.sort((a, b) => String(b.json.filedDate).localeCompare(String(a.json.filedDate)));\nreturn out;"
+      },
+      "id": "b32481f3-9956-591b-90fa-e8817512549d",
+      "name": "Mark new filings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Filings",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "filedDate": "={{ $json.filedDate }}",
+            "form": "={{ $json.form }}",
+            "companyName": "={{ $json.companyName }}",
+            "ticker": "={{ $json.ticker }}",
+            "otherFilers": "={{ $json.otherFilers }}",
+            "cik": "={{ $json.cik }}",
+            "businessLocation": "={{ $json.businessLocation }}",
+            "businessState": "={{ $json.businessState }}",
+            "sic": "={{ $json.sic }}",
+            "matchedDocumentType": "={{ $json.matchedDocumentType }}",
+            "accessionNumber": "={{ $json.accessionNumber }}",
+            "documentUrl": "={{ $json.documentUrl }}",
+            "filingIndexUrl": "={{ $json.filingIndexUrl }}"
+          },
+          "matchingColumns": [
+            "accessionNumber"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filedDate",
+              "displayName": "filedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "form",
+              "displayName": "form",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "companyName",
+              "displayName": "companyName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "ticker",
+              "displayName": "ticker",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "otherFilers",
+              "displayName": "otherFilers",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "cik",
+              "displayName": "cik",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessLocation",
+              "displayName": "businessLocation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "businessState",
+              "displayName": "businessState",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sic",
+              "displayName": "sic",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "matchedDocumentType",
+              "displayName": "matchedDocumentType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "accessionNumber",
+              "displayName": "accessionNumber",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "documentUrl",
+              "displayName": "documentUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filingIndexUrl",
+              "displayName": "filingIndexUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "34c17f64-6a10-5395-8fa1-8ebd8cea80ab",
+      "name": "Save filings to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the filings that are new since the last run, newest first.\nconst rows = $('Mark new filings').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = (r.companyName || 'company not listed') + (r.ticker ? ' (' + r.ticker + ')' : '');\n  const bits = [];\n  if (r.filedDate) bits.push('filed ' + r.filedDate);\n  if (r.businessLocation) bits.push(r.businessLocation);\n  if (r.otherFilers) bits.push('also listed: ' + r.otherFilers);\n  if (r.matchedDocumentType && r.matchedDocumentType !== r.form) bits.push('matched in ' + r.matchedDocumentType);\n  const link = r.filingIndexUrl || r.documentUrl;\n  const head = link ? '*<' + link + '|' + (r.form || 'Filing') + '>*' : '*' + (r.form || 'Filing') + '*';\n  return '- ' + head + ' ' + who + (bits.length ? '\\n  ' + bits.join(' | ') : '');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Filings tab.' : '';\nreturn [{ json: { text: rows.length + ' new SEC filing' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "d106df20-7b2d-56c1-9e67-85b8aaf76cf8",
+      "name": "Write the new-filings alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "29a5be36-6b16-51c8-87e9-b4f46726bcad",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "19a57149-e92b-5ebc-aa23-3b3d4e165455",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get SEC filings from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get SEC filings from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved filings": {
+      "main": [
+        [
+          {
+            "node": "Mark new filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new filings": {
+      "main": [
+        [
+          {
+            "node": "Save filings to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save filings to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-filings alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-filings alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "4f68ef3a-2cfc-5d96-b4c2-88ff13a8aa76",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

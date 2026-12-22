@@ -1,0 +1,147 @@
+[
+  {
+    "opportunityId": "364449",
+    "opportunityNumber": "TI-27-008",
+    "title": "Medication-Assisted Treatment - Prescription Drug and Opioid Addiction",
+    "agency": "Substance Abuse and Mental Health Services Adminis",
+    "agencyCode": "HHS-SAMHS-SAMHSA",
+    "status": "forecasted",
+    "postedDate": "2026-12-18",
+    "closeDate": null,
+    "assistanceListings": [
+      "93.490"
+    ],
+    "url": "https://www.grants.gov/search-results-detail/364449",
+    "category": "Discretionary",
+    "closeDateNote": null,
+    "estimatedTotalFunding": 24750000,
+    "awardCeiling": null,
+    "awardFloor": null,
+    "expectedNumberOfAwards": 33,
+    "costSharingRequired": false,
+    "fundingInstruments": [
+      "Grant"
+    ],
+    "fundingCategories": [
+      "Health"
+    ],
+    "eligibleApplicants": [
+      "County governments",
+      "Native American tribal governments (Federally recognized)",
+      "Native American tribal organizations (other than Federally recognized tribal governments)",
+      "State governments",
+      "Private institutions of higher education",
+      "City or township governments",
+      "Independent school districts",
+      "Public and State controlled institutions of higher education",
+      "Nonprofits that do not have a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "Special district governments",
+      "Nonprofits having a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "Others (see text field entitled \"Additional Information on Eligibility\" for clarification)"
+    ],
+    "eligibilityNotes": "Domestic public and private non-profit entities, including faith-based organizations.",
+    "contactName": "[masked]",
+    "contactTitle": null,
+    "contactEmail": "[masked]",
+    "contactPhone": "[masked]",
+    "fullAnnouncementUrl": null,
+    "lastUpdated": "2026-12-18",
+    "description": "The purpose of this program is to expand and enhance access to medications for opioid use disorder (MOUD), increasing access to treatment and recovery for individuals with opioid use disorder (OUD) and decreasing ..."
+  },
+  {
+    "opportunityId": "364458",
+    "opportunityNumber": "O-BJA-2026-172844",
+    "title": "BJA FY 2026 Veterans Treatment Court Training and Technical Assistance Program",
+    "agency": "Bureau of Justice Assistance",
+    "agencyCode": "USDOJ-OJP-BJA",
+    "status": "posted",
+    "postedDate": "2026-12-18",
+    "closeDate": "2027-02-08",
+    "assistanceListings": [
+      "16.043"
+    ],
+    "url": "https://www.grants.gov/search-results-detail/364458",
+    "category": "Discretionary",
+    "closeDateNote": null,
+    "estimatedTotalFunding": 2000000,
+    "awardCeiling": 2000000,
+    "awardFloor": 0,
+    "expectedNumberOfAwards": 1,
+    "costSharingRequired": false,
+    "fundingInstruments": [
+      "Cooperative Agreement"
+    ],
+    "fundingCategories": [
+      "Law, Justice and Legal Services"
+    ],
+    "eligibleApplicants": [
+      "For profit organizations other than small businesses",
+      "Nonprofits having a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "Public and State controlled institutions of higher education",
+      "Nonprofits that do not have a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "Private institutions of higher education",
+      "Small businesses"
+    ],
+    "eligibilityNotes": null,
+    "contactName": "Bureau of Justice Assistance",
+    "contactTitle": null,
+    "contactEmail": "OJP.ResponseCenter@usdoj.gov",
+    "contactPhone": "202-514-9354",
+    "fullAnnouncementUrl": "https://bja.ojp.gov/user/login?destination=/funding/opportunities/o-bja-2026-172844",
+    "lastUpdated": "2026-12-18",
+    "description": "This is a notice of funding opportunity (NOFO) for the BJA FY 2026 Veterans Treatment Court Training and Technical Assistance (VTC TTA) Program. This opportunity will support Veterans Treatment Court (VTC) grantees’ ..."
+  },
+  {
+    "opportunityId": "363532",
+    "opportunityNumber": "HRSA-27-027",
+    "title": "Alliance for Innovation on Maternal Health (AIM) Technical Assistance Center",
+    "agency": "Health Resources and Services Administration",
+    "agencyCode": "HHS-HRSA",
+    "status": "posted",
+    "postedDate": "2026-12-17",
+    "closeDate": "2027-01-26",
+    "assistanceListings": [
+      "93.688"
+    ],
+    "url": "https://www.grants.gov/search-results-detail/363532",
+    "category": "Discretionary",
+    "closeDateNote": "Electronically submitted applications must be submitted no later than 11:59 p.m., ET, on the listed application due date.",
+    "estimatedTotalFunding": 3500000,
+    "awardCeiling": 3500000,
+    "awardFloor": 0,
+    "expectedNumberOfAwards": 1,
+    "costSharingRequired": false,
+    "fundingInstruments": [
+      "Cooperative Agreement"
+    ],
+    "fundingCategories": [
+      "Health"
+    ],
+    "eligibleApplicants": [
+      "Small businesses",
+      "Unrestricted (i.e., open to any type of entity above), subject to any clarification in text field entitled \"Additional Information on Eligibility\"",
+      "Public housing authorities/Indian housing authorities",
+      "Native American tribal organizations (other than Federally recognized tribal governments)",
+      "Public and State controlled institutions of higher education",
+      "Nonprofits having a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "Private institutions of higher education",
+      "City or township governments",
+      "County governments",
+      "Special district governments",
+      "Others (see text field entitled \"Additional Information on Eligibility\" for clarification)",
+      "Native American tribal governments (Federally recognized)",
+      "Nonprofits that do not have a 501(c)(3) status with the IRS, other than institutions of higher education",
+      "State governments",
+      "Independent school districts",
+      "For profit organizations other than small businesses"
+    ],
+    "eligibilityNotes": "Eligible applicants include any domestic public or private entity. Domestic faith based and community-based organizations, tribes, and tribal organizations are also eligible to apply",
+    "contactName": "Health Resources and Services Administration",
+    "contactTitle": null,
+    "contactEmail": "Wellwomancare@hrsa.gov",
+    "contactPhone": "301-443-7432",
+    "fullAnnouncementUrl": "https://mchb.hrsa.gov/programs-impact/programs/alliance-innovation-maternal-health",
+    "lastUpdated": "2026-12-17",
+    "description": "The purpose of the Alliance for Innovation on Maternal Health (AIM) program is to provide technical assistance to support all 50 states, the District of Columbia (D.C.), jurisdictions, U.S. territories, tribal ..."
+  }
+]

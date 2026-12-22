@@ -1,0 +1,602 @@
+{
+  "name": "Federal grant alert radar: Grants.gov opportunities to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Federal grant alert radar: Grants.gov opportunities to Google Sheets and Slack\n### How it works\nThis workflow asks the Apify actor moneyroom-data/grants-gov-opportunities for federal grant opportunities from the official Grants.gov API, posted or forecasted, with funding amounts, deadlines, eligibility and the agency contact. Set keywords, statuses, applicant types, categories, days back and limits in Settings. The workflow compares the results with the opportunity IDs already saved in the Grants tab, saves every match to the sheet (matched on opportunityId, so an opportunity never shows up twice), and posts only the opportunities that weren't in the sheet yet to Slack, with the key details and link.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get grants from Apify\" node.\n2. Make a Google Sheet with a tab named Grants and this header row: firstSeen, opportunityId, opportunityNumber, title, agency, status, postedDate, closeDate, estimatedTotalFunding, awardCeiling, awardFloor, expectedNumberOfAwards, fundingCategories, eligibleApplicants, contactEmail, url. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node: keywords, statuses, eligible applicants, funding categories, days back, details, opportunity limit and cost cap.\n5. Run it once by hand. The first run fills the sheet and posts the current matches. Later runs only post opportunities that weren't in the sheet yet.\n\n### Customization\nAdd agency codes or an assistance listing number in the request body, or swap Slack for email. For a weekly radar, change the schedule to once a week and set days back to 7.\n\nCost: about $0.005 per run plus $0.002 per opportunity saved with details, or $0.0005 without details. A daily run that saves 10 opportunities with details costs about $0.025.",
+        "width": 560,
+        "height": 960
+      },
+      "id": "39acda3a-3bfa-5176-a362-0ff9debfc04b",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet keywords, statuses, eligible applicants, categories, days back and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "a9d431c1-d8cb-574b-ac5f-75badc38d9fe",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get grant opportunities\nRuns the Apify actor and waits for one clean table of Grants.gov opportunities.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "e43e2ec3-8505-57d8-a18d-60d643ea0a07",
+      "name": "Section: get grants",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Grants tab and marks opportunities whose ID isn't saved yet.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "8512570a-15e8-53d2-b51f-3e683d715f28",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new opportunities.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "3a1b5ae2-f6ae-58b1-b155-23cf24d68e24",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "days",
+              "daysInterval": 1,
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "135821db-5718-5cb5-a5a5-57ed6eb440de",
+      "name": "Every morning at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3edb9ef0-4609-52ec-9a15-6cd5e141029e",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "829ae475-9376-52c2-85f9-281a38db97ca",
+              "name": "statuses",
+              "value": "posted, forecasted",
+              "type": "string"
+            },
+            {
+              "id": "43365fe8-f973-57b7-983d-10fbb53d6077",
+              "name": "eligibilities",
+              "value": "12, 13",
+              "type": "string"
+            },
+            {
+              "id": "f84932aa-f748-51ee-9eae-cbda5e0616bd",
+              "name": "fundingCategories",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "38341437-1279-5c9a-9628-07c2ad9af0a0",
+              "name": "postedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "841b2d6a-cb99-5ee4-a9d4-84d4d5c42918",
+              "name": "includeDetails",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "8976d69f-aeec-5355-9d1c-634616f51466",
+              "name": "maxOpportunities",
+              "value": 50,
+              "type": "number"
+            },
+            {
+              "id": "67fa47c9-9378-5963-b789-28fc81540884",
+              "name": "maxCostUsd",
+              "value": 0.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "38332c9e-9b68-5f50-8984-4758817e8a88",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~grants-gov-opportunities/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ keywords: String($json.keywords || '').trim(), statuses: String($json.statuses || '').split(/[,|\\s]+/).map(s => s.trim()).filter(Boolean), eligibilities: String($json.eligibilities || '').split(/[,|\\s]+/).map(s => s.trim()).filter(Boolean), fundingCategories: String($json.fundingCategories || '').split(/[,|\\s]+/).map(s => s.trim()).filter(Boolean), postedWithinDays: Number($json.postedWithinDays) || 0, includeDetails: Boolean($json.includeDetails), maxItems: Number($json.maxOpportunities) || 50 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "23b0fbf3-50bc-5d8d-8bb9-997b29d34463",
+      "name": "Get grants from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Grants",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "fdd9a527-cddc-570b-9b39-5d31b43ffaac",
+      "name": "Read saved grants",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape today's opportunities and mark the ones whose opportunityId isn't in the Grants tab yet.\nconst saved = new Set(\n  $('Read saved grants').all().map(i => String(i.json.opportunityId || '').trim()).filter(Boolean)\n);\nconst grants = $('Get grants from Apify').all().map(i => i.json).filter(r => r.opportunityId);\nconst entities = { ndash: '-', mdash: '-', amp: '&', quot: '\"', '#39': \"'\", nbsp: ' ', bull: '-' };\nconst clean = (s) => String(s ?? '').replace(/&(ndash|mdash|amp|quot|#39|nbsp|bull);/g, (m, e) => entities[e]).trim();\nconst list = (v, sep) => Array.isArray(v) ? v.map(clean).join(sep) : clean(v);\nconst num = (v) => (v === null || v === undefined || v === '') ? '' : v;\nconst today = new Date().toISOString().slice(0, 10);\nconst seen = new Set();\nconst out = [];\nfor (const r of grants) {\n  const id = String(r.opportunityId).trim();\n  if (seen.has(id)) continue;\n  seen.add(id);\n  out.push({ json: {\n    firstSeen: today,\n    opportunityId: id,\n    opportunityNumber: r.opportunityNumber || '',\n    title: clean(r.title),\n    agency: clean(r.agency),\n    status: r.status || '',\n    postedDate: r.postedDate || '',\n    closeDate: r.closeDate || '',\n    estimatedTotalFunding: num(r.estimatedTotalFunding),\n    awardCeiling: num(r.awardCeiling),\n    awardFloor: num(r.awardFloor),\n    expectedNumberOfAwards: num(r.expectedNumberOfAwards),\n    fundingCategories: list(r.fundingCategories, ', '),\n    eligibleApplicants: list(r.eligibleApplicants, '; '),\n    contactEmail: r.contactEmail || '',\n    url: r.url || ('https://www.grants.gov/search-results-detail/' + id),\n    isNew: !saved.has(id),\n  } });\n}\nreturn out;"
+      },
+      "id": "f2253676-698c-54c3-bfa7-7f493e6bf4f0",
+      "name": "Mark new grants",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Grants",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "opportunityId": "={{ $json.opportunityId }}",
+            "opportunityNumber": "={{ $json.opportunityNumber }}",
+            "title": "={{ $json.title }}",
+            "agency": "={{ $json.agency }}",
+            "status": "={{ $json.status }}",
+            "postedDate": "={{ $json.postedDate }}",
+            "closeDate": "={{ $json.closeDate }}",
+            "estimatedTotalFunding": "={{ $json.estimatedTotalFunding }}",
+            "awardCeiling": "={{ $json.awardCeiling }}",
+            "awardFloor": "={{ $json.awardFloor }}",
+            "expectedNumberOfAwards": "={{ $json.expectedNumberOfAwards }}",
+            "fundingCategories": "={{ $json.fundingCategories }}",
+            "eligibleApplicants": "={{ $json.eligibleApplicants }}",
+            "contactEmail": "={{ $json.contactEmail }}",
+            "url": "={{ $json.url }}"
+          },
+          "matchingColumns": [
+            "opportunityId"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opportunityId",
+              "displayName": "opportunityId",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "opportunityNumber",
+              "displayName": "opportunityNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "agency",
+              "displayName": "agency",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "postedDate",
+              "displayName": "postedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "closeDate",
+              "displayName": "closeDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estimatedTotalFunding",
+              "displayName": "estimatedTotalFunding",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardCeiling",
+              "displayName": "awardCeiling",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "awardFloor",
+              "displayName": "awardFloor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "expectedNumberOfAwards",
+              "displayName": "expectedNumberOfAwards",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "fundingCategories",
+              "displayName": "fundingCategories",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "eligibleApplicants",
+              "displayName": "eligibleApplicants",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contactEmail",
+              "displayName": "contactEmail",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "1c7a58e6-b82a-5c17-9a7e-d89baefaf61b",
+      "name": "Save grants to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the opportunities that are new since the last run.\nconst rows = $('Mark new grants').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst money = (v) => (v === '' || v === null || v === undefined || Number(v) === 0) ? '' : '$' + Number(v).toLocaleString('en-US');\nconst lines = top.map(r => {\n  const bits = [r.opportunityNumber, r.agency || 'agency not listed', r.status].filter(Boolean);\n  bits.push(r.closeDate ? 'closes ' + r.closeDate : (r.status === 'forecasted' ? 'forecasted, no close date yet' : 'close date not listed'));\n  const ceiling = money(r.awardCeiling), total = money(r.estimatedTotalFunding);\n  if (ceiling) bits.push('ceiling ' + ceiling);\n  if (total) bits.push('total funding ' + total);\n  if (!ceiling && !total) bits.push('funding not listed');\n  return '- *<' + r.url + '|' + r.title + '>*\\n  ' + bits.join(' | ');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Grants tab.' : '';\nreturn [{ json: { text: rows.length + ' new grant opportunit' + (rows.length === 1 ? 'y' : 'ies') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "ef5a227f-53bd-581f-a45e-73977e5b4d94",
+      "name": "Write the new-grants alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "996277c2-fd29-5e87-9fce-25cb9cc07d22",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "a2451e15-00a8-53ad-8bff-33365c16aca2",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every morning at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get grants from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get grants from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved grants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved grants": {
+      "main": [
+        [
+          {
+            "node": "Mark new grants",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new grants": {
+      "main": [
+        [
+          {
+            "node": "Save grants to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save grants to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-grants alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-grants alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "db986d5e-cff2-56ac-8e8d-d3aa915b0fe7",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
