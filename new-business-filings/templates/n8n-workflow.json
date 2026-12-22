@@ -1,0 +1,631 @@
+{
+  "name": "New business filings watcher: new LLCs in Colorado (802 ZIP codes) to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## New business filings watcher: new LLCs in Colorado (802 ZIP codes) to Google Sheets and Slack\n### How it works\nThis workflow runs every Monday morning and asks the Apify actor moneyroom-data/new-business-filings for businesses registered in the last 8 days. By default it reads Colorado, keeps LLCs whose ZIP code starts with 802 (the Denver area), skips out-of-state companies, and stops after 1,000 businesses. Change filters in Settings. It saves every match to the NewBusinesses tab, matched on filingKey (state plus entity ID, because IDs are only unique inside one state), skips Colorado rows that are already dissolved, and posts only businesses it hasn't saved before to Slack.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get new business filings from Apify\" node.\n2. Make a Google Sheet with a tab named NewBusinesses and this header row: firstSeen, sourceState, filingDate, name, entityType, status, address, city, state, zip, county, jurisdiction, registeredAgent, email, naics, entityId, filingKey, sourceUrl. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to change states, days back, entity type, cities, ZIP prefixes, the limit and the cost cap.\n5. Run it once by hand. Later runs only post businesses not saved yet.\n\n### Good to know\nOregon and New York can publish a few days late, so the 8-day window overlaps on purpose. Oregon also lists assumed business names, which aren't LLCs or corporations.\n\nCost: $0.005 per run plus $0.0025 per business saved. The Denver area default saved about 900 LLCs in one week, about $2.25 per weekly run or $9.75 a month. Narrow the ZIP prefixes or add a name filter to stay inside the $5 monthly free usage.",
+        "width": 560,
+        "height": 1080
+      },
+      "id": "893e446d-06c8-5d16-9d8d-8c645e568d2c",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet states, days back, entity type, name text, cities, ZIP prefixes, the business limit and the cost cap here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "08adc9a0-19e6-5e03-9c74-76d65de3c54c",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get new filings\nRuns the Apify actor and waits for one clean row per registered business.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "54524708-5192-50d0-b356-a5995e66eae3",
+      "name": "Section: get filings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the NewBusinesses tab and marks businesses whose state and ID aren't saved yet. Skips dissolved Colorado rows.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "8109f2ec-4bbb-517b-a746-39a6a5ba7fc3",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new businesses.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "5e19f406-beb4-5b46-8afa-1108da6e2cc7",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "9a28212b-368f-5452-baf9-f19ecd266583",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3d4f2df7-6378-508f-983d-b8ceafea9ce2",
+              "name": "states",
+              "value": "CO",
+              "type": "string"
+            },
+            {
+              "id": "7eab151d-167f-5595-b3cf-715ae9e9b857",
+              "name": "filedWithinDays",
+              "value": 8,
+              "type": "number"
+            },
+            {
+              "id": "1b96d61f-d8d8-5f52-b382-158ac40d0a7a",
+              "name": "entityTypeContains",
+              "value": "limited liability",
+              "type": "string"
+            },
+            {
+              "id": "0dc4ff07-f63b-5861-9a53-cfc6bf33a018",
+              "name": "nameContains",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f223633f-10cc-5ce1-a9e9-330088e479f5",
+              "name": "cities",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "9dbd8ebf-86aa-54cf-bce7-a5b70b322bd0",
+              "name": "zipPrefixes",
+              "value": "802",
+              "type": "string"
+            },
+            {
+              "id": "5d269d52-09aa-5e3e-81bc-4b04ae46fa8c",
+              "name": "excludeForeign",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "3d9b6637-949e-53d7-9303-a71c55392e7e",
+              "name": "maxBusinesses",
+              "value": 1000,
+              "type": "number"
+            },
+            {
+              "id": "5d96b833-0f3c-5fdd-9fe5-8d820b5ffc08",
+              "name": "maxCostUsd",
+              "value": 2.5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "aec43912-ba9f-5971-bcc5-8ff877c2a2fb",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~new-business-filings/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ states: String($json.states || '').split(',').map(s => s.trim()).filter(Boolean).map(s => s.toUpperCase()), filedWithinDays: Number($json.filedWithinDays) || 8, entityTypeContains: String($json.entityTypeContains || ''), nameContains: String($json.nameContains || ''), cities: String($json.cities || '').split(',').map(s => s.trim()).filter(Boolean), zipPrefixes: String($json.zipPrefixes || '').split(',').map(s => s.trim()).filter(Boolean), excludeForeign: String($json.excludeForeign).toLowerCase() === 'true', maxItems: Number($json.maxBusinesses) || 1000 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "f74b4039-2e13-5ca9-964e-50b19e9ec881",
+      "name": "Get new business filings from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NewBusinesses",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "cd7f2942-e5d9-534d-b2d4-7757175df03e",
+      "name": "Read saved businesses",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape this run's new business filings and mark the ones whose filingKey isn't in the NewBusinesses tab yet.\n// filingKey is the state plus the entity ID, for example CO-20268524391, because entity IDs are only unique inside one state.\nconst saved = new Set(\n  $('Read saved businesses').all().map(i => String(i.json.filingKey || '').trim()).filter(Boolean)\n);\nconst rows = $('Get new business filings from Apify').all().map(i => i.json).filter(r => r.entityId && r.sourceState);\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v).replace(/\\s+/g, ' ').trim();\nconst key = (r) => txt(r.sourceState).toUpperCase() + '-' + txt(r.entityId);\nconst today = new Date().toISOString().slice(0, 10);\n\n// Colorado keeps dissolved companies in its list and adds \", Dissolved <date>\" to the name.\nconst isDissolved = (r) => /dissolved/i.test(txt(r.status)) || /,\\s*dissolved\\b/i.test(txt(r.name));\n\nconst seen = new Set();\nconst out = [];\nfor (const r of rows) {\n  const k = key(r);\n  if (seen.has(k) || isDissolved(r)) continue;\n  seen.add(k);\n  out.push({ json: {\n    firstSeen: today,\n    sourceState: txt(r.sourceState),\n    filingDate: txt(r.filingDate).slice(0, 10),\n    name: txt(r.name),\n    entityType: txt(r.entityType),\n    status: txt(r.status),\n    address: txt(r.address),\n    city: txt(r.city),\n    state: txt(r.state),\n    zip: txt(r.zip),\n    county: txt(r.county),\n    jurisdiction: txt(r.jurisdiction),\n    registeredAgent: txt(r.registeredAgent),\n    email: txt(r.email),\n    naics: txt(r.naics),\n    entityId: txt(r.entityId),\n    filingKey: k,\n    sourceUrl: txt(r.sourceUrl),\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => String(b.json.filingDate).localeCompare(String(a.json.filingDate)) || a.json.filingKey.localeCompare(b.json.filingKey));\nreturn out;"
+      },
+      "id": "1c8d5090-e5fd-5d8a-8d5e-40a27de9565e",
+      "name": "Mark new businesses",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "NewBusinesses",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "sourceState": "={{ $json.sourceState }}",
+            "filingDate": "={{ $json.filingDate }}",
+            "name": "={{ $json.name }}",
+            "entityType": "={{ $json.entityType }}",
+            "status": "={{ $json.status }}",
+            "address": "={{ $json.address }}",
+            "city": "={{ $json.city }}",
+            "state": "={{ $json.state }}",
+            "zip": "={{ $json.zip }}",
+            "county": "={{ $json.county }}",
+            "jurisdiction": "={{ $json.jurisdiction }}",
+            "registeredAgent": "={{ $json.registeredAgent }}",
+            "email": "={{ $json.email }}",
+            "naics": "={{ $json.naics }}",
+            "entityId": "={{ $json.entityId }}",
+            "filingKey": "={{ $json.filingKey }}",
+            "sourceUrl": "={{ $json.sourceUrl }}"
+          },
+          "matchingColumns": [
+            "filingKey"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceState",
+              "displayName": "sourceState",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filingDate",
+              "displayName": "filingDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "entityType",
+              "displayName": "entityType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "state",
+              "displayName": "state",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zip",
+              "displayName": "zip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "county",
+              "displayName": "county",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "jurisdiction",
+              "displayName": "jurisdiction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "registeredAgent",
+              "displayName": "registeredAgent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "naics",
+              "displayName": "naics",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "entityId",
+              "displayName": "entityId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "filingKey",
+              "displayName": "filingKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceUrl",
+              "displayName": "sourceUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "b275c3ff-241f-57f2-b658-47272f992577",
+      "name": "Save businesses to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the businesses that are new since the last run, newest filing first.\nconst rows = $('Mark new businesses').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst lines = top.map(r => {\n  const who = r.name || 'name not listed';\n  const head = r.sourceUrl ? '*<' + r.sourceUrl + '|' + who + '>*' : '*' + who + '*';\n  const place = [r.city, r.state].filter(Boolean).join(', ') + (r.zip ? ' ' + r.zip : '');\n  const bits = [r.sourceState, r.entityType || 'type not listed', 'filed ' + (r.filingDate || 'date not listed'), place.trim() || 'city not listed'];\n  const extra = [];\n  if (r.naics) extra.push(r.naics);\n  if (r.registeredAgent) extra.push('agent: ' + r.registeredAgent);\n  return '- ' + head + '\\n  ' + bits.join(' | ') + (extra.length ? '\\n  ' + extra.join(' | ') : '');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your NewBusinesses tab.' : '';\nreturn [{ json: { text: rows.length + ' new business registration' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "6f93fedb-523d-5f2d-84db-4fbf33cb2647",
+      "name": "Write the new-businesses alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "d4e6d8ff-047b-508a-b455-232b5dde109a",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "7363b64d-1d4d-549f-aa00-052c5f736351",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get new business filings from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get new business filings from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved businesses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved businesses": {
+      "main": [
+        [
+          {
+            "node": "Mark new businesses",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new businesses": {
+      "main": [
+        [
+          {
+            "node": "Save businesses to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save businesses to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-businesses alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-businesses alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "5fd2d089-a42d-5d76-a042-410ca38da2e1",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

@@ -1,0 +1,605 @@
+{
+  "name": "City building permits watcher: high-value permits across six US cities to Google Sheets and Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## City building permits watcher: high-value permits across six US cities to Google Sheets and Slack\n### How it works\nThis workflow runs every Monday and asks the Apify actor moneyroom-data/city-building-permits for permits issued in the last 7 days in Chicago, Austin, Los Angeles, New York City, Seattle and San Francisco. By default it keeps permits with a reported cost of $1,000,000 or more, up to 1,500 per run. It saves every match to the Permits tab and posts only new permits to Slack.\n\nThe permit key is city + permit number + work type + address, because permit numbers repeat in New York City and San Francisco, and source links repeat in Chicago and New York City.\n\n### Setup\n1. Add your Apify API token as a Bearer Auth credential and pick it on the \"Get building permits from Apify\" node.\n2. Make a Google Sheet with a tab named Permits and this header row: firstSeen, city, issuedDate, permitNumber, permitType, workType, estimatedCost, address, zip, description, contractorName, contractorTrade, contractorPhone, status, sourceUrl, permitKey. Paste the sheet ID into both Google Sheets nodes.\n3. Connect Google Sheets and Slack, then pick your channel on the \"Send Slack alert\" node.\n4. Edit the Settings node to change cities, days, minimum cost, keywords or type text.\n5. Run it once by hand. Later runs only post new permits.\n\n### Good to know\nNew York City renewals are skipped by default. Austin leaves the cost empty on most permits, and a minimum cost skips those. Set maxPermits high enough for all matches. Cities can publish permits a few days late, so weekly runs suit this better than daily ones.\n\nCost: $0.005 per run plus $0.003 per permit saved. A weekly run of about 250 permits is about $3.30 a month, inside the $5 monthly free usage.",
+        "width": 560,
+        "height": 1040
+      },
+      "id": "84735721-8b02-5f03-aa02-7f29cb3cc3ad",
+      "name": "Overview note",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 1. Your settings\nSet cities, days back, minimum cost, keywords, type text, NYC renewals and limits here.",
+        "width": 300,
+        "height": 200,
+        "color": 7
+      },
+      "id": "ac872e88-2501-5799-8114-2ec0281a8951",
+      "name": "Section: settings",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        620,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 2. Get building permits\nRuns the Apify actor and waits for one row per permit, in one format for all six cities.",
+        "width": 340,
+        "height": 200,
+        "color": 7
+      },
+      "id": "747a7722-aab5-562e-84b9-ac3ac1d67340",
+      "name": "Section: get jobs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        940,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 3. Find the new ones\nReads the Permits tab and marks permits whose permit key isn't saved yet. Skips New York City renewals by default.",
+        "width": 480,
+        "height": 200,
+        "color": 7
+      },
+      "id": "2e4d178a-6aa1-55d2-a735-aa9e24d42600",
+      "name": "Section: find new",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1300,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Save and tell Slack\nSaves every match to the sheet, then posts only the new permits.",
+        "width": 560,
+        "height": 200,
+        "color": 7
+      },
+      "id": "b3b7d06e-59f6-5ea4-a96c-6492a07e8312",
+      "name": "Section: save and alert",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1800,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "id": "45b53c7b-cf1f-5bf6-9be4-0b631fff405a",
+      "name": "Every Monday at 7",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b8bfecd4-55fc-511e-a1d0-6f11e8b42128",
+              "name": "cities",
+              "value": "chicago, austin, los_angeles, new_york, seattle, san_francisco",
+              "type": "string"
+            },
+            {
+              "id": "394be5e0-fdff-56d2-a34d-c5e60622a7f0",
+              "name": "issuedWithinDays",
+              "value": 7,
+              "type": "number"
+            },
+            {
+              "id": "9119aa00-e05d-54aa-b887-34dae4e92073",
+              "name": "minCost",
+              "value": 1000000,
+              "type": "number"
+            },
+            {
+              "id": "53d19092-1417-50b2-8cf1-8d1a42afd3d9",
+              "name": "keywords",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "35bc4d05-bc69-5ce0-a6a1-2d7561e46f04",
+              "name": "permitTypeContains",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "b6e1711c-4b8e-5977-8a29-bdc684dc5607",
+              "name": "skipNycRenewals",
+              "value": "true",
+              "type": "string"
+            },
+            {
+              "id": "c07b6b62-4341-514c-b29a-75f2d772b77e",
+              "name": "maxPermits",
+              "value": 1500,
+              "type": "number"
+            },
+            {
+              "id": "937c631b-29be-5143-9f58-9ce1e4afd452",
+              "name": "maxCostUsd",
+              "value": 5,
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "89654452-c1a4-5823-bc7f-7602854d8292",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/moneyroom-data~city-building-permits/run-sync-get-dataset-items",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "timeout",
+              "value": "240"
+            },
+            {
+              "name": "maxTotalChargeUsd",
+              "value": "={{ $json.maxCostUsd }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ cities: String($json.cities || '').split(',').map(s => s.trim()).filter(Boolean), issuedWithinDays: Number($json.issuedWithinDays) || 7, minCost: Number($json.minCost) || 0, keywords: String($json.keywords || '').split(',').map(s => s.trim()).filter(Boolean), permitTypeContains: String($json.permitTypeContains || ''), maxItems: Number($json.maxPermits) || 1500 }) }}",
+        "options": {
+          "timeout": 290000
+        }
+      },
+      "id": "1db42cb7-53bb-5504-bbab-1c051d48de42",
+      "name": "Get building permits from Apify",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "",
+          "name": "Apify API token (Bearer)"
+        }
+      },
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Permits",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a3726550-bfb8-5dd8-9f2b-49a08d0603e2",
+      "name": "Read saved permits",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1340,
+        300
+      ],
+      "alwaysOutputData": true,
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Shape this week's building permits and mark the ones whose permit key isn't in the Permits tab yet.\n// The permit number alone isn't unique: in New York City one work_permit covers several work types,\n// and in San Francisco one permit_number can appear once per address. sourceUrl is the same page for\n// every Chicago and New York City row. So the key is city + permit number + work type + address.\nconst saved = new Set(\n  $('Read saved permits').all().map(i => String(i.json.permitKey || '').trim()).filter(Boolean)\n);\nconst permits = $('Get building permits from Apify').all().map(i => i.json).filter(r => r.permitNumber || r.city);\nconst settings = $('Settings').first().json;\nconst skipRenewals = String(settings.skipNycRenewals === undefined ? 'true' : settings.skipNycRenewals).toLowerCase() !== 'false';\nconst txt = (v) => (v === null || v === undefined) ? '' : String(v);\nconst norm = (v) => txt(v).replace(/\\s+/g, ' ').trim().toLowerCase();\nconst key = (r) => [r.cityKey || r.city, r.permitNumber, r.workType, r.address].map(norm).join('|');\nconst today = new Date().toISOString().slice(0, 10);\n// New York City lists permit renewals as newly issued rows. They aren't new projects.\nconst isNycRenewal = (r) => r.cityKey === 'new_york' && /^renewal/i.test(txt(r.permitType));\n\nconst seen = new Set();\nconst out = [];\nfor (const r of permits) {\n  if (!r.permitNumber) continue;\n  const k = key(r);\n  if (seen.has(k)) continue;\n  seen.add(k);\n  if (skipRenewals && isNycRenewal(r)) continue;\n  out.push({ json: {\n    firstSeen: today,\n    city: txt(r.city),\n    issuedDate: txt(r.issuedDate).slice(0, 10),\n    permitNumber: txt(r.permitNumber),\n    permitType: txt(r.permitType),\n    workType: txt(r.workType),\n    estimatedCost: (r.estimatedCost === null || r.estimatedCost === undefined) ? '' : r.estimatedCost,\n    address: txt(r.address),\n    zip: txt(r.zip),\n    description: txt(r.description).replace(/\\s+/g, ' ').trim(),\n    contractorName: txt(r.contractorName),\n    contractorTrade: txt(r.contractorTrade),\n    contractorPhone: txt(r.contractorPhone),\n    status: txt(r.status),\n    sourceUrl: txt(r.sourceUrl),\n    permitKey: k,\n    isNew: !saved.has(k),\n  } });\n}\nout.sort((a, b) => String(b.json.issuedDate).localeCompare(String(a.json.issuedDate)) || (Number(b.json.estimatedCost) || 0) - (Number(a.json.estimatedCost) || 0));\nreturn out;"
+      },
+      "id": "1cde3ab5-cd73-5f68-beef-ab066348d278",
+      "name": "Mark new permits",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Permits",
+          "mode": "name"
+        },
+        "options": {},
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "firstSeen": "={{ $json.firstSeen }}",
+            "city": "={{ $json.city }}",
+            "issuedDate": "={{ $json.issuedDate }}",
+            "permitNumber": "={{ $json.permitNumber }}",
+            "permitType": "={{ $json.permitType }}",
+            "workType": "={{ $json.workType }}",
+            "estimatedCost": "={{ $json.estimatedCost }}",
+            "address": "={{ $json.address }}",
+            "zip": "={{ $json.zip }}",
+            "description": "={{ $json.description }}",
+            "contractorName": "={{ $json.contractorName }}",
+            "contractorTrade": "={{ $json.contractorTrade }}",
+            "contractorPhone": "={{ $json.contractorPhone }}",
+            "status": "={{ $json.status }}",
+            "sourceUrl": "={{ $json.sourceUrl }}",
+            "permitKey": "={{ $json.permitKey }}"
+          },
+          "matchingColumns": [
+            "permitKey"
+          ],
+          "schema": [
+            {
+              "id": "firstSeen",
+              "displayName": "firstSeen",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "city",
+              "displayName": "city",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "issuedDate",
+              "displayName": "issuedDate",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "permitNumber",
+              "displayName": "permitNumber",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "permitType",
+              "displayName": "permitType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "workType",
+              "displayName": "workType",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "estimatedCost",
+              "displayName": "estimatedCost",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "address",
+              "displayName": "address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "zip",
+              "displayName": "zip",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "description",
+              "displayName": "description",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contractorName",
+              "displayName": "contractorName",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contractorTrade",
+              "displayName": "contractorTrade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "contractorPhone",
+              "displayName": "contractorPhone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "status",
+              "displayName": "status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "sourceUrl",
+              "displayName": "sourceUrl",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "permitKey",
+              "displayName": "permitKey",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ]
+        }
+      },
+      "id": "b3ac71ee-64ab-52f7-a918-224af656865d",
+      "name": "Save permits to sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      },
+      "position": [
+        1820,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// One Slack message listing only the permits that are new since the last run, highest cost first.\nconst rows = $('Mark new permits').all().map(i => i.json).filter(r => r.isNew);\nif (!rows.length) return [];\nconst top = rows.slice(0, 15);\nconst money = (v) => (v === '' || v === null || v === undefined) ? 'cost not listed' : '$' + Number(v).toLocaleString('en-US');\nconst lines = top.map(r => {\n  const place = [r.address, r.zip].filter(Boolean).join(' ') || 'address not listed';\n  const head = r.sourceUrl ? '*<' + r.sourceUrl + '|' + r.city + '>*' : '*' + r.city + '*';\n  const bits = [r.permitType || 'type not listed', r.workType || 'work type not listed', money(r.estimatedCost)];\n  const desc = r.description.length > 160 ? r.description.slice(0, 157).trimEnd() + '...' : r.description;\n  const who = r.contractorName ? '\\n  Contractor: ' + r.contractorName + (r.contractorPhone ? ' | ' + r.contractorPhone : '') : '';\n  return '- ' + head + ' | ' + place + '\\n  ' + bits.join(' | ') + ' | issued ' + r.issuedDate + who + (desc ? '\\n  ' + desc : '');\n});\nconst more = rows.length > top.length ? '\\nAnd ' + (rows.length - top.length) + ' more are in your Permits tab.' : '';\nreturn [{ json: { text: rows.length + ' new building permit' + (rows.length === 1 ? '' : 's') + ':\\n' + lines.join('\\n') + more } }];"
+      },
+      "id": "2933d060-0a64-5b87-bbfa-74866d5a828c",
+      "name": "Write the new-permits alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2060,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_CHANNEL_ID",
+          "mode": "id"
+        },
+        "messageType": "text",
+        "text": "={{ $json.text }}",
+        "otherOptions": {}
+      },
+      "id": "7084374f-4ddf-57f7-b357-695fcf70de00",
+      "name": "Send Slack alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "credentials": {
+        "slackApi": {
+          "id": "",
+          "name": "Slack account"
+        }
+      },
+      "position": [
+        2300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Set your channel first\nReplace YOUR_CHANNEL_ID before you turn this on.",
+        "width": 260,
+        "height": 110,
+        "color": 3
+      },
+      "id": "a0fcf2a2-4e3a-5da0-b471-4addc16c6b74",
+      "name": "Warning: Slack channel",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Every Monday at 7": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get building permits from Apify",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get building permits from Apify": {
+      "main": [
+        [
+          {
+            "node": "Read saved permits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read saved permits": {
+      "main": [
+        [
+          {
+            "node": "Mark new permits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark new permits": {
+      "main": [
+        [
+          {
+            "node": "Save permits to sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save permits to sheet": {
+      "main": [
+        [
+          {
+            "node": "Write the new-permits alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write the new-permits alert": {
+      "main": [
+        [
+          {
+            "node": "Send Slack alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "bc159fba-e815-576b-a210-e9658b2b492b",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}
